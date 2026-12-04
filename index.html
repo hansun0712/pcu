@@ -1,0 +1,3567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4K Classic Rhythm Game - Rank S Ticket & Horizontal Roulette</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #0b0e14;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .game-wrapper {
+      position: relative;
+      width: 440px;
+      height: 720px;
+      background: #141923;
+      border: 2px solid #2a3346;
+      border-radius: 14px;
+      box-shadow: 0 22px 65px rgba(0, 0, 0, 0.72);
+      overflow: visible;
+      transition: width 0.22s ease;
+    }
+    .game-wrapper.wide-select {
+      width: 780px;
+    }
+    .game-clip-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    canvas#gameCanvas {
+      display: block;
+      width: 440px;
+      height: 720px;
+      margin: 0 auto;
+    }
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 5;
+      gap: 8px;
+    }
+    .hp-box { width: 138px; }
+    .hp-label, .time-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .hp-bar-bg, .prog-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #252e3f;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #374151;
+    }
+    .hp-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 0.08s linear, background 0.2s ease;
+    }
+    .prog-box { width: 104px; }
+    .prog-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width 0.12s linear;
+    }
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .score-box { text-align: right; min-width: 94px; }
+    .score-val {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-pause-mini {
+      pointer-events: auto;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-pause-mini:hover {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .composer-corner-badge {
+      position: absolute;
+      right: -108px;
+      bottom: 12px;
+      width: 94px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .composer-corner-badge.mood-excited {
+      border-color: #fde047;
+      transform: scale(1.04);
+    }
+    .composer-corner-badge.mood-focused {
+      border-color: #c084fc;
+    }
+    .composer-corner-badge.mood-worried {
+      border-color: #fb7185;
+    }
+    .corner-avatar-box {
+      width: 78px;
+      height: 78px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #090d16;
+    }
+    .corner-avatar-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .corner-mood-tag {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .combo-wrap {
+      position: absolute;
+      top: 124px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .combo-num {
+      font-size: 42px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 4px 18px rgba(56, 189, 248, 0.45);
+      line-height: 1;
+    }
+    .combo-txt {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: #38bdf8;
+      margin-top: 2px;
+    }
+    .genre-banner {
+      position: absolute;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
+      color: #090d16;
+      font-size: 12px;
+      font-weight: 950;
+      padding: 5px 14px;
+      border-radius: 999px;
+      box-shadow: 0 6px 24px rgba(192, 132, 252, 0.45);
+      pointer-events: none;
+      z-index: 7;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    .genre-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    .judge-txt {
+      position: absolute;
+      top: 188px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .test-eval-box {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, rgba(168, 85, 247, 0.24), rgba(8, 12, 20, 0.94) 75%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 9;
+    }
+    .test-eval-box.hidden { display: none; }
+    .test-badge {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #f0abfc;
+      background: rgba(192, 132, 252, 0.16);
+      border: 1px solid rgba(232, 121, 249, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .test-avatar-frame {
+      width: 164px;
+      height: 164px;
+      border-radius: 24px;
+      border: 3px solid #c084fc;
+      box-shadow: 0 0 35px rgba(192, 132, 252, 0.4);
+      overflow: hidden;
+      background: #0f1624;
+      margin-bottom: 12px;
+    }
+    .test-avatar-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .test-line {
+      font-size: 14px;
+      font-weight: 800;
+      color: #e9d5ff;
+      margin-bottom: 8px;
+      min-height: 22px;
+    }
+    .test-count-num {
+      font-size: 64px;
+      font-weight: 950;
+      color: #38bdf8;
+      text-shadow: 0 0 28px rgba(56, 189, 248, 0.7);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .test-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .loading-stage-box {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.2), rgba(9, 13, 21, 0.96) 72%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 9;
+    }
+    .loading-stage-box.hidden { display: none; }
+    .rap-tag {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .rap-avatar-frame {
+      width: 164px;
+      height: 164px;
+      border-radius: 24px;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.35);
+      overflow: hidden;
+      background: #0f1624;
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .rap-avatar-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .rap-composer-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #f8fafc;
+      margin-bottom: 6px;
+    }
+    .rap-lyric-bubble {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #7dd3fc;
+      background: rgba(23, 32, 48, 0.9);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-bottom: 16px;
+      max-width: 360px;
+    }
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+      height: 24px;
+      margin-bottom: 12px;
+    }
+    .eq-bar {
+      width: 6px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fde047, #38bdf8);
+      transition: height 0.08s ease;
+    }
+    .load-bar-wrap {
+      width: 260px;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .load-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #fde047);
+      transition: width 0.06s linear;
+    }
+    .load-sub {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .countdown-box {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.28);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      z-index: 9;
+    }
+    .countdown-box.hidden { display: none; }
+    .countdown-num {
+      font-size: 86px;
+      font-weight: 950;
+      color: #38bdf8;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.85), 0 0 32px rgba(56, 189, 248, 0.75);
+      line-height: 1;
+    }
+    .countdown-sub {
+      margin-top: 10px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.94);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 10;
+    }
+    .overlay.select-overlay {
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      padding: 16px 20px;
+    }
+    .overlay.clear-mode {
+      background: radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.22), rgba(10, 14, 22, 0.88) 70%);
+    }
+    .overlay.hidden { display: none; }
+
+    .pause-panel {
+      width: 100%;
+      max-width: 310px;
+      background: #161e2e;
+      border: 1.5px solid #334155;
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+    .pause-panel h2 {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+    .pause-panel p {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-bottom: 18px;
+    }
+    .pause-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pause-actions button {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .select-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #242e42;
+      padding-bottom: 8px;
+    }
+    .select-header h1 { font-size: 20px; font-weight: 900; }
+    .select-header .keys-pill {
+      font-size: 11.5px;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .select-grid {
+      display: grid;
+      grid-template-columns: 1.16fr 0.84fr;
+      gap: 15px;
+      flex: 1;
+      min-height: 0;
+    }
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+    .composer-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #172030;
+      border: 1px solid #2c3850;
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+    .portrait-wrap {
+      width: 66px;
+      height: 66px;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 2px solid #38bdf8;
+      background: #0f1521;
+      flex-shrink: 0;
+    }
+    .portrait-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .composer-info .tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.08em;
+    }
+    .composer-info .name {
+      font-size: 15px;
+      font-weight: 900;
+      margin: 2px 0;
+    }
+    .composer-info .era {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .song-card {
+      width: 100%;
+      text-align: left;
+      background: #182030;
+      border: 1.5px solid #2b364d;
+      border-radius: 10px;
+      padding: 8px 11px;
+      cursor: pointer;
+      color: #f8fafc;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .song-card:hover {
+      border-color: #64748b;
+      background: #1e283c;
+    }
+    .song-card.selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+    }
+    .song-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+      gap: 8px;
+    }
+    .song-title { font-size: 13px; font-weight: 800; }
+    .song-best { font-size: 11px; font-weight: 700; color: #fde047; white-space: nowrap; }
+    .song-desc { font-size: 11px; color: #94a3b8; }
+
+    .diff-section {
+      background: #172030;
+      border: 1px solid #2c3850;
+      border-radius: 11px;
+      padding: 8px 11px;
+    }
+    .diff-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .diff-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .diff-btn {
+      padding: 6px;
+      border-radius: 8px;
+      border: 1.5px solid #334155;
+      background: #111722;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .diff-btn.active.easy {
+      border-color: #4ade80;
+      background: rgba(74, 222, 128, 0.16);
+      color: #86efac;
+    }
+    .diff-btn.active.normal {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+    .diff-btn.active.hard {
+      border-color: #fb7185;
+      background: rgba(251, 113, 133, 0.2);
+      color: #fda4af;
+    }
+    .hard-speed-row {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed #2e3b52;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .hard-speed-row.visible {
+      display: flex;
+    }
+    .hard-speed-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fda4af;
+      white-space: nowrap;
+    }
+    .speed-pills {
+      display: flex;
+      gap: 5px;
+    }
+    .speed-pill {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f1521;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .speed-pill.active {
+      border-color: #fb7185;
+      background: #fb7185;
+      color: #090d16;
+    }
+    .diff-summary {
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    /* 곡 선택 화면 좌측 하단 뽑기권 및 뽑기 하러 가기 박스 */
+    .gacha-dock-card {
+      margin-top: auto;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.12), rgba(56, 189, 248, 0.12));
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .gacha-dock-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .gacha-dock-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.04em;
+    }
+    .gacha-dock-count {
+      font-size: 15px;
+      font-weight: 950;
+      color: #f8fafc;
+    }
+    .gacha-dock-sub {
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+    .btn-gacha-go {
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      color: #090d16;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(250, 204, 21, 0.28);
+    }
+    .btn-gacha-go:hover {
+      filter: brightness(1.06);
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      background: #121824;
+      border: 1.5px solid #283347;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .preview-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .preview-badge {
+      font-size: 11px;
+      color: #38bdf8;
+      font-weight: 700;
+    }
+    #previewCanvas {
+      width: 100%;
+      flex: 1;
+      border-radius: 9px;
+      background: #0d121c;
+      border: 1px solid #1e283b;
+      display: block;
+    }
+    .preview-legend {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .start-bar {
+      margin-top: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .start-note {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .overlay h1 { font-size: 24px; margin-bottom: 4px; }
+    .overlay p.sub {
+      font-size: 12.5px;
+      color: #94a3b8;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .reward-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .badge-fc {
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #fde047, #fbbf24);
+      color: #111827;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.55);
+    }
+    .badge-rec {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ec4899, #f43f5e);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+    .badge-ticket {
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa);
+      color: #090d16;
+      font-weight: 950;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+    }
+    .rank-box {
+      font-size: 40px;
+      font-weight: 950;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stats-grid {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(26, 33, 48, 0.92);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      font-size: 13px;
+    }
+    .stat-item span { color: #94a3b8; display: block; font-size: 11px; }
+    .stat-item strong { font-size: 16.5px; }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button.btn-start {
+      background: linear-gradient(90deg, #38bdf8, #60a5fa);
+      color: #07111b;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button.btn-sub {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn-gold {
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      color: #090d16;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 20px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* 가로로 지나가는 룰렛 뽑기 화면 */
+    .roulette-overlay {
+      justify-content: space-between;
+      align-items: stretch;
+      text-align: left;
+      padding: 18px 22px;
+      background: radial-gradient(circle at 50% 25%, rgba(250, 204, 21, 0.14), rgba(8, 12, 20, 0.96) 72%);
+    }
+    .roulette-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #242e42;
+      padding-bottom: 10px;
+    }
+    .roulette-top h2 {
+      font-size: 21px;
+      font-weight: 950;
+      color: #fde047;
+    }
+    .ticket-pill {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .prob-notice-box {
+      margin-top: 10px;
+      background: rgba(251, 113, 133, 0.12);
+      border: 1.5px solid rgba(251, 113, 133, 0.5);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #fecdd3;
+    }
+    .prob-notice-box strong {
+      color: #fde047;
+    }
+    .prob-chips {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+    .prob-chip {
+      background: #131b2b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+    .prob-chip.high {
+      border-color: #f59e0b;
+      color: #fde047;
+      font-weight: 800;
+    }
+
+    .horizontal-roulette-stage {
+      position: relative;
+      width: 100%;
+      height: 196px;
+      background: #0d131f;
+      border: 2px solid #334155;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .roulette-center-pointer {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 4px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #fde047, #fb7185, #fde047);
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.85);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .roulette-center-pointer::before {
+      content: "▼";
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fde047;
+      font-size: 15px;
+    }
+    .roulette-center-pointer::after {
+      content: "▲";
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fde047;
+      font-size: 15px;
+    }
+    .roulette-track {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 20px;
+      will-change: transform;
+    }
+    .roulette-card {
+      width: 156px;
+      height: 142px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      border: 1.5px solid #334155;
+      background: #162033;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .roulette-card.tier-high {
+      border-color: #f59e0b;
+      background: linear-gradient(160deg, rgba(245, 158, 11, 0.24), rgba(24, 33, 51, 0.96));
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.25);
+    }
+    .roulette-card.tier-low {
+      border-color: #38bdf8;
+      background: linear-gradient(160deg, rgba(56, 189, 248, 0.14), rgba(20, 28, 43, 0.96));
+    }
+    .roulette-item-icon {
+      font-size: 28px;
+      line-height: 1.1;
+    }
+    .roulette-item-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .roulette-item-rate {
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .tier-high .roulette-item-rate { color: #fde047; }
+    .tier-low .roulette-item-rate { color: #7dd3fc; }
+
+    .roulette-result-bar {
+      min-height: 54px;
+      background: #141d2e;
+      border: 1px solid #2d3b55;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .roulette-result-text {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .roulette-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .inventory-mini {
+      font-size: 11.5px;
+      color: #94a3b8;
+      max-width: 420px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #errBox {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #fda4af;
+      background: rgba(190, 18, 60, 0.25);
+      border: 1px solid rgba(251, 113, 133, 0.5);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper wide-select" id="gameWrapper">
+    <div class="game-clip-stage">
+      <canvas id="gameCanvas" width="440" height="720"></canvas>
+
+      <div class="hud-top">
+        <div class="hp-box">
+          <div class="hp-label"><span>HP</span><span id="hpText">100</span></div>
+          <div class="hp-bar-bg"><div class="hp-bar-fill" id="hpBar"></div></div>
+        </div>
+        <div class="prog-box">
+          <div class="time-label"><span>TIME</span><span id="timeText">0:00 / 1:15</span></div>
+          <div class="prog-bar-bg"><div class="prog-bar-fill" id="progBar"></div></div>
+        </div>
+        <div class="hud-right">
+          <div class="score-box">
+            <div class="score-val" id="scoreText">000000</div>
+          </div>
+          <button type="button" class="btn-pause-mini" id="pauseHudBtn" title="일시정지 (ESC)">❚❚</button>
+        </div>
+      </div>
+
+      <div class="genre-banner" id="genreBanner">⚡ 100 COMBO! 10초간 무작위 장르 전환!</div>
+
+      <div class="combo-wrap">
+        <div class="combo-num" id="comboNum">0</div>
+        <div class="combo-txt" id="comboTxt">COMBO</div>
+      </div>
+
+      <div class="judge-txt" id="judgeTxt">PERFECT</div>
+
+      <div class="test-eval-box hidden" id="testEvalBox">
+        <div class="test-badge">COMPOSER TEST · RANDOM GENRE SHIFT</div>
+        <div class="test-avatar-frame">
+          <div id="testAvatarSvg" style="width:100%;height:100%;"></div>
+        </div>
+        <div class="test-line" id="testLine">"흥, 여기까진 잘 따라왔군... 다음 10초도 버틸 수 있을까?"</div>
+        <div class="test-count-num" id="testCountNum">3</div>
+        <div class="test-sub" id="testSub">3초 뒤 10초간 무작위 장르로 전환됩니다 (곡 타이머 정지)</div>
+      </div>
+
+      <div class="loading-stage-box hidden" id="loadingStageBox">
+        <div class="rap-tag" id="rapTag">LIVE COMPOSER RAP INTRO</div>
+        <div class="rap-avatar-frame">
+          <div id="rapAvatarSvg" style="width:100%;height:100%;"></div>
+        </div>
+        <div class="rap-composer-title" id="rapComposerTitle">베토벤 · MC FUR ELISE</div>
+        <div class="rap-lyric-bubble" id="rapLyricBubble">"Yo! 클래식 비트 위에 4키를 얹어봐!"</div>
+        <div class="eq-bars" id="eqBars">
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+          <div class="eq-bar"></div>
+        </div>
+        <div class="load-bar-wrap">
+          <div class="load-bar-fill" id="loadBarFill"></div>
+        </div>
+        <div class="load-sub" id="loadSub">A→B→C 악장 편곡 채보 로딩 중...</div>
+      </div>
+
+      <div class="countdown-box hidden" id="countdownBox">
+        <div class="countdown-num" id="countdownNum">3</div>
+        <div class="countdown-sub" id="countdownSub">Z · X · N · M 키 준비! (100콤보 시 10초 무작위 장르!)</div>
+      </div>
+
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="pause-panel">
+          <h2>PAUSED</h2>
+          <p>ESC 키를 다시 누르거나 아래 버튼을 선택하세요.</p>
+          <div class="pause-actions">
+            <button type="button" class="btn-start" id="resumeBtn">계속하기</button>
+            <button type="button" class="btn-sub" id="pauseRetryBtn">다시하기</button>
+            <button type="button" class="btn-sub" id="pauseSelectBtn">곡 선택으로</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay select-overlay" id="startOverlay">
+        <div class="select-header">
+          <h1>4K CLASSIC RHYTHM</h1>
+          <div class="keys-pill">RANK S 뽑기권 1장 · 노미스 RANK S 뽑기권 2장</div>
+        </div>
+
+        <div class="select-grid">
+          <div class="left-col">
+            <div class="composer-card">
+              <div class="portrait-wrap" id="portraitWrap"></div>
+              <div class="composer-info">
+                <div class="tag">AI COMPOSER PORTRAIT</div>
+                <div class="name" id="composerName">루트비히 판 베토벤</div>
+                <div class="era" id="composerEra">1770–1827 · 낭만·고전 전환기</div>
+              </div>
+            </div>
+
+            <div class="song-list" id="songList"></div>
+
+            <div class="diff-section">
+              <div class="diff-label">
+                <span>난이도 선택</span>
+                <span id="diffBadge">NORMAL</span>
+              </div>
+              <div class="diff-tabs">
+                <button type="button" class="diff-btn easy" data-diff="EASY">EASY</button>
+                <button type="button" class="diff-btn normal active" data-diff="NORMAL">NORMAL</button>
+                <button type="button" class="diff-btn hard" data-diff="HARD">HARD</button>
+              </div>
+              <div class="hard-speed-row" id="hardSpeedRow">
+                <span class="hard-speed-title">HARD 템포 배속</span>
+                <div class="speed-pills" id="speedPills">
+                  <button type="button" class="speed-pill" data-mult="1.25">1.25x</button>
+                  <button type="button" class="speed-pill active" data-mult="1.5">1.5x</button>
+                  <button type="button" class="speed-pill" data-mult="1.75">1.75x</button>
+                  <button type="button" class="speed-pill" data-mult="2.0">2.0x</button>
+                </div>
+              </div>
+              <div class="diff-summary" id="diffSummary">RANK S 달성 시 뽑기 권 지급 · 복귀 시 노드 상단 재배치</div>
+            </div>
+
+            <div class="gacha-dock-card">
+              <div class="gacha-dock-meta">
+                <div class="gacha-dock-title">🎟️ RANK S REWARD TICKETS</div>
+                <div class="gacha-dock-count" id="selectTicketCount">보유 뽑기 권: 0장</div>
+                <div class="gacha-dock-sub">RANK S +1장 / MISS 0 시 +2장</div>
+              </div>
+              <button type="button" class="btn-gacha-go" id="openRouletteBtn">뽑기 하러 가기 →</button>
+            </div>
+          </div>
+
+          <div class="right-col">
+            <div class="preview-head">
+              <span class="preview-title">타일 패턴 미리보기</span>
+              <span class="preview-badge" id="previewStats">0 NOTES</span>
+            </div>
+            <canvas id="previewCanvas" width="290" height="440"></canvas>
+            <div class="preview-legend">
+              <span>■ 단노트(Tap)</span>
+              <span>▮ 롱노트(Hold · 끝까지 유지)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="start-bar">
+          <div class="start-note" id="errBox"></div>
+          <div class="start-note">Z · X · N · M 키로 플레이 · RANK S 도달 시 뽑기 권 획득</div>
+          <button type="button" class="btn-start" id="startBtn">스테이지 시작</button>
+        </div>
+      </div>
+
+      <div class="overlay roulette-overlay hidden" id="rouletteOverlay">
+        <div>
+          <div class="roulette-top">
+            <h2>🎰 가로 룰렛 상품 뽑기</h2>
+            <div class="ticket-pill" id="rouletteTicketPill">보유 뽑기 권: 0장</div>
+          </div>
+
+          <div class="prob-notice-box">
+            <strong>⚠️ 확률 안내: 핸드폰·모니터·컴퓨터 부품 등 고가 상품의 당첨 확률은 0.4%로 고정되어 있습니다!</strong>
+            <div class="prob-chips">
+              <span class="prob-chip high">📱 핸드폰 / 🖥️ 모니터 / 🧩 컴퓨터 부품 · 0.4% 고정</span>
+              <span class="prob-chip">💧 생수 / 🍫 초콜릿 / 🍬 사탕 · 99.6% 랜덤</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="horizontal-roulette-stage">
+          <div class="roulette-center-pointer"></div>
+          <div class="roulette-track" id="rouletteTrack"></div>
+        </div>
+
+        <div>
+          <div class="roulette-result-bar">
+            <div class="roulette-result-text" id="rouletteResultText">
+              뽑기 권을 사용해 가로 룰렛을 돌려보세요! (고가 상품 0.4% 고정)
+            </div>
+            <button type="button" class="btn-gold" id="spinRouletteBtn">룰렛 돌리기 (1장)</button>
+          </div>
+
+          <div class="roulette-footer">
+            <div class="inventory-mini" id="rouletteInventoryText">획득 내역: 아직 없음</div>
+            <button type="button" class="btn-sub" id="backFromRouletteBtn">← 곡 선택으로</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="endOverlay">
+        <div class="reward-row">
+          <div id="fcBadge" class="badge-fc" style="display:none;">★ FULL COMBO! ★</div>
+          <div id="recBadge" class="badge-rec" style="display:none;">NEW BEST SCORE!</div>
+          <div id="ticketRewardBadge" class="badge-ticket" style="display:none;">🎟️ 뽑기 권 +1 지급!</div>
+        </div>
+        <h1 id="endTitle">STAGE CLEAR</h1>
+        <div id="rankBox" class="rank-box" style="display:none;">S</div>
+        <p class="sub" id="endDesc">클래식 스테이지를 완주했습니다!</p>
+        <div class="stats-grid">
+          <div class="stat-item"><span>SCORE</span><strong id="resScore">0</strong></div>
+          <div class="stat-item"><span>BEST SCORE</span><strong id="resBest">0</strong></div>
+          <div class="stat-item"><span>MAX COMBO</span><strong id="resCombo">0</strong></div>
+          <div class="stat-item"><span>PERFECT / GOOD / MISS</span><strong id="resPGM">0 / 0 / 0</strong></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-start" id="retryBtn">다시 도전하기</button>
+          <button type="button" class="btn-gold" id="endGoRouletteBtn">뽑기 하러 가기</button>
+          <button type="button" class="btn-sub" id="selectBtn">곡 선택으로</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer-corner-badge mood-calm" id="composerCornerBadge">
+      <div class="corner-avatar-box" id="cornerAvatarBox"></div>
+      <div class="corner-mood-tag" id="cornerMoodTag">😊 평온</div>
+    </div>
+  </div>
+
+  <script>
+    const errBox = document.getElementById("errBox");
+    function showErr(msg) {
+      errBox.style.display = "block";
+      errBox.style.color = "#fda4af";
+      errBox.textContent = "오류: " + msg;
+    }
+    window.addEventListener("error", (e) => {
+      showErr(e.message + " (줄 " + e.lineno + ")");
+    });
+
+    // 고가 상품은 총 0.4% 고정 확률, 나머지 저가/일반 상품은 총 99.6% 확률
+    const HIGH_TIER_ITEMS = [
+      { id: "phone", name: "플래그십 스마트폰", icon: "📱", tier: "high", label: "고가 상품 · 0.4% 고정" },
+      { id: "monitor", name: "27인치 게이밍 모니터", icon: "🖥️", tier: "high", label: "고가 상품 · 0.4% 고정" },
+      { id: "gpu", name: "고성능 그래픽카드", icon: "🧩", tier: "high", label: "고가 상품 · 0.4% 고정" },
+      { id: "ssd_ram", name: "DDR5 메모리 & SSD 키트", icon: "⚡", tier: "high", label: "고가 상품 · 0.4% 고정" }
+    ];
+
+    const LOW_TIER_ITEMS = [
+      { id: "water", name: "시원한 생수 1병", icon: "💧", tier: "low", weight: 36, label: "일반 상품 · 35.86%" },
+      { id: "choco", name: "달콤한 초콜릿 바", icon: "🍫", tier: "low", weight: 34, label: "일반 상품 · 33.86%" },
+      { id: "candy", name: "과일 사탕 한 봉지", icon: "🍬", tier: "low", weight: 30, label: "일반 상품 · 29.88%" }
+    ];
+
+    const ALL_ROULETTE_ITEMS = [...HIGH_TIER_ITEMS, ...LOW_TIER_ITEMS];
+
+    function getTicketCount() {
+      try {
+        return Math.max(0, Number(localStorage.getItem("rhythm4k_gacha_tickets") || "0") || 0);
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function setTicketCount(val) {
+      try {
+        localStorage.setItem("rhythm4k_gacha_tickets", String(Math.max(0, Math.floor(val))));
+      } catch (_) {}
+    }
+
+    function addTickets(amount) {
+      const next = getTicketCount() + amount;
+      setTicketCount(next);
+      syncTicketUI();
+      return next;
+    }
+
+    function getInventoryList() {
+      try {
+        const raw = localStorage.getItem("rhythm4k_gacha_inv") || "[]";
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function pushInventoryItem(itemName) {
+      const list = getInventoryList();
+      list.unshift(itemName);
+      try {
+        localStorage.setItem("rhythm4k_gacha_inv", JSON.stringify(list.slice(0, 30)));
+      } catch (_) {}
+      syncTicketUI();
+    }
+
+    function syncTicketUI() {
+      const tickets = getTicketCount();
+      document.getElementById("selectTicketCount").textContent = `보유 뽑기 권: ${tickets}장`;
+      document.getElementById("rouletteTicketPill").textContent = `보유 뽑기 권: ${tickets}장`;
+      document.getElementById("spinRouletteBtn").disabled = tickets <= 0 || isSpinningRoulette;
+      document.getElementById("spinRouletteBtn").textContent =
+        isSpinningRoulette ? "룰렛 회전 중..." : `룰렛 돌리기 (보유 ${tickets}장)`;
+
+      const inv = getInventoryList();
+      document.getElementById("rouletteInventoryText").textContent =
+        inv.length > 0 ? `최근 획득: ${inv.slice(0, 5).join(", ")}` : "획득 내역: 아직 없음";
+    }
+
+    function rollRouletteItem() {
+      // 고가 상품 확률은 0.4%(0.004)로 고정
+      const roll = Math.random();
+      if (roll < 0.004) {
+        return HIGH_TIER_ITEMS[Math.floor(Math.random() * HIGH_TIER_ITEMS.length)];
+      }
+      const totalWeight = LOW_TIER_ITEMS.reduce((acc, it) => acc + it.weight, 0);
+      let pick = Math.random() * totalWeight;
+      for (const it of LOW_TIER_ITEMS) {
+        pick -= it.weight;
+        if (pick <= 0) return it;
+      }
+      return LOW_TIER_ITEMS[0];
+    }
+
+    let isSpinningRoulette = false;
+    let rouletteAnimId = null;
+
+    function buildRouletteStrip(winnerItem) {
+      const track = document.getElementById("rouletteTrack");
+      track.innerHTML = "";
+      const cards = [];
+      const totalCards = 34;
+      const winIndex = 27;
+
+      for (let i = 0; i < totalCards; i++) {
+        const item = i === winIndex
+          ? winnerItem
+          : ALL_ROULETTE_ITEMS[Math.floor(Math.random() * ALL_ROULETTE_ITEMS.length)];
+        const card = document.createElement("div");
+        card.className = `roulette-card tier-${item.tier}`;
+        card.innerHTML = `
+          <div class="roulette-item-icon">${item.icon}</div>
+          <div class="roulette-item-name">${item.name}</div>
+          <div class="roulette-item-rate">${item.label}</div>
+        `;
+        track.appendChild(card);
+        cards.push(card);
+      }
+
+      track.style.transform = "translateX(0px)";
+      return { track, cards, winIndex };
+    }
+
+    function openRouletteScreen() {
+      stopAllLoops();
+      bgm.stop();
+      state.running = false;
+      state.paused = false;
+      gameWrapper.classList.add("wide-select");
+      startOverlay.classList.add("hidden");
+      endOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      document.getElementById("rouletteOverlay").classList.remove("hidden");
+      document.getElementById("rouletteResultText").innerHTML =
+        `<span>고가 상품은 <strong>0.4% 고정 확률</strong>로 등장합니다! 버튼을 눌러 룰렛을 돌려보세요.</span>`;
+
+      if (document.getElementById("rouletteTrack").children.length === 0) {
+        buildRouletteStrip(LOW_TIER_ITEMS[0]);
+      }
+      syncTicketUI();
+    }
+
+    function spinHorizontalRoulette() {
+      if (isSpinningRoulette) return;
+      const tickets = getTicketCount();
+      if (tickets <= 0) {
+        document.getElementById("rouletteResultText").textContent =
+          "보유한 뽑기 권이 없습니다! 스테이지에서 RANK S를 달성해 뽑기 권을 얻어보세요.";
+        return;
+      }
+
+      setTicketCount(tickets - 1);
+      isSpinningRoulette = true;
+      syncTicketUI();
+
+      const wonItem = rollRouletteItem();
+      const { track, cards, winIndex } = buildRouletteStrip(wonItem);
+
+      const stage = document.querySelector(".horizontal-roulette-stage");
+      const stageCenterX = stage.clientWidth / 2;
+      const targetCard = cards[winIndex];
+      const cardCenterX = targetCard.offsetLeft + targetCard.offsetWidth / 2;
+      const jitterOffset = (Math.random() - 0.5) * 32;
+      const finalTranslateX = -(cardCenterX - stageCenterX + jitterOffset);
+
+      document.getElementById("rouletteResultText").textContent =
+        "가로 룰렛이 회전 중입니다... (고가 상품 0.4% 고정)";
+
+      const spinDuration = 3400;
+      const startPerf = performance.now();
+
+      const stepSpin = (nowPerf) => {
+        const t = Math.min(1, (nowPerf - startPerf) / spinDuration);
+        const eased = 1 - Math.pow(1 - t, 4);
+        const curX = eased * finalTranslateX;
+        track.style.transform = `translateX(${curX.toFixed(1)}px)`;
+
+        if (t < 1) {
+          rouletteAnimId = requestAnimationFrame(stepSpin);
+        } else {
+          isSpinningRoulette = false;
+          pushInventoryItem(`${wonItem.icon} ${wonItem.name}`);
+          bgm.playClearFanfare(wonItem.tier === "high");
+          syncTicketUI();
+
+          if (wonItem.tier === "high") {
+            document.getElementById("rouletteResultText").innerHTML =
+              `🎉 <strong style="color:#fde047;">[0.4% 고가 당첨!] ${wonItem.icon} ${wonItem.name}</strong> 획득!`;
+            spawnBurst(WIDTH / 2, 360, 36, ["#fde047", "#38bdf8", "#f472b6", "#ffffff"], 1.5);
+          } else {
+            document.getElementById("rouletteResultText").innerHTML =
+              `당첨 상품: <strong>${wonItem.icon} ${wonItem.name}</strong> <span style="color:#94a3b8;font-size:11.5px;">(고가 상품 0.4% 고정)</span>`;
+          }
+        }
+      };
+
+      rouletteAnimId = requestAnimationFrame(stepSpin);
+    }
+
+    const LANES = [
+      { key: "KeyZ", label: "Z", color: "#38bdf8" },
+      { key: "KeyX", label: "X", color: "#a78bfa" },
+      { key: "KeyN", label: "N", color: "#34d399" },
+      { key: "KeyM", label: "M", color: "#fb7185" }
+    ];
+
+    const RANDOM_GENRES = [
+      {
+        id: "NEON_PULSE",
+        name: "네온 펄스 링",
+        banner: "⚡ 10초간 [네온 펄스 링] 모드! 링이 중심 원에 닿을 때 키 입력!",
+        hudLabel: "NEON PULSE COMBO",
+        hudColor: "#e879f9"
+      },
+      {
+        id: "ORBIT_STRIKE",
+        name: "오빗 스트라이크",
+        banner: "🛸 10초간 [오빗 스트라이크] 모드! 노드가 상단 타격점에 닿을 때 입력!",
+        hudLabel: "ORBIT STRIKE COMBO",
+        hudColor: "#38bdf8"
+      },
+      {
+        id: "WAVE_SURFER",
+        name: "웨이브 서퍼",
+        banner: "🌊 10초간 [웨이브 서퍼] 모드! 파도 노드가 중앙 원에 닿을 때 입력!",
+        hudLabel: "WAVE SURFER COMBO",
+        hudColor: "#34d399"
+      }
+    ];
+
+    const WIDTH = 440;
+    const HEIGHT = 720;
+    const LANE_W = WIDTH / 4;
+    const JUDGE_Y = 595;
+    const HIT_GOOD_MS = 140;
+    const HIT_PERFECT_MS = 65;
+    const GENRE_HIT_GOOD_MS = 185;
+    const GENRE_HIT_PERFECT_MS = 85;
+    const GENRE_APPROACH_MS = 950;
+    const GENRE_BEAT_INTERVAL_MS = 480;
+    const LOADING_RAP_MS = 2800;
+    const COUNTDOWN_MS = 3000;
+    const GENRE_SHIFT_COMBO = 100;
+    const GENRE_TEST_COUNTDOWN_MS = 3000;
+    const GENRE_DURATION_MS = 10000;
+    const GENRE_RETURN_COUNTDOWN_MS = 3000;
+    const RETURN_MIN_LEAD_MS = 920;
+
+    let hardTempoMultiplier = 1.5;
+
+    const DIFFICULTIES = {
+      EASY: {
+        label: "EASY",
+        noteSpeed: 0.48,
+        minSameLaneGapMs: 280,
+        minAnyNoteGapMs: 135,
+        minGapAfterLongMs: 360,
+        chordMod: 9,
+        longChance: 0.22,
+        longRatio: 0.65,
+        tempoMult: 1.0,
+        summary: "단노트 중심 · 롱노트/동시치기 절제 · RANK S 달성 시 뽑기 권 지급"
+      },
+      NORMAL: {
+        label: "NORMAL",
+        noteSpeed: 0.58,
+        minSameLaneGapMs: 220,
+        minAnyNoteGapMs: 105,
+        minGapAfterLongMs: 280,
+        chordMod: 7,
+        longChance: 0.26,
+        longRatio: 0.8,
+        tempoMult: 1.0,
+        summary: "단노트 약 55% · 롱노트 약 25% · 동시치기 약 20% 균형 배분"
+      },
+      HARD: {
+        label: "HARD",
+        noteSpeed: 0.74,
+        minSameLaneGapMs: 165,
+        minAnyNoteGapMs: 80,
+        minGapAfterLongMs: 220,
+        chordMod: 6,
+        longChance: 0.28,
+        longRatio: 0.85,
+        get tempoMult() { return hardTempoMultiplier; },
+        get summary() {
+          return `${hardTempoMultiplier.toFixed(2)}배 템포 · RANK S +1장 · 노미스 RANK S +2장`;
+        }
+      }
+    };
+
+    function buildEmotionAvatarSvg(key, mood = "calm") {
+      const palettes = {
+        beethoven: { bg0: "#1e3a8a", bg1: "#090d16", hair: "#e2e8f0", suit: "#1e293b" },
+        mozart: { bg0: "#6d28d9", bg1: "#090d16", hair: "#f8fafc", suit: "#991b1b" },
+        vivaldi: { bg0: "#0f766e", bg1: "#090d16", hair: "#ea580c", suit: "#115e59" }
+      };
+      const p = palettes[key] || palettes.beethoven;
+
+      let brows = `
+        <path d="M47 62 Q56 59 64 63" stroke="#1e293b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M93 62 Q84 59 76 63" stroke="#1e293b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      `;
+      let eyes = `
+        <circle cx="56" cy="71" r="4.2" fill="#0f172a"/>
+        <circle cx="84" cy="71" r="4.2" fill="#0f172a"/>
+        <circle cx="57.4" cy="69.6" r="1.4" fill="#ffffff"/>
+        <circle cx="85.4" cy="69.6" r="1.4" fill="#ffffff"/>
+      `;
+      let mouth = `
+        <path d="M61 88 Q70 94 79 88" stroke="#7f1d1d" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      `;
+
+      if (mood === "excited") {
+        brows = `
+          <path d="M46 58 Q56 53 65 60" stroke="#1e293b" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <path d="M94 58 Q84 53 75 60" stroke="#1e293b" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+        `;
+        eyes = `
+          <path d="M49 72 Q56 64 63 72" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <path d="M77 72 Q84 64 91 72" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+        `;
+        mouth = `
+          <path d="M58 86 Q70 100 82 86 Z" fill="#e11d48" stroke="#881337" stroke-width="2"/>
+        `;
+      } else if (mood === "focused") {
+        brows = `
+          <path d="M47 61 L64 66" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M93 61 L76 66" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+        `;
+        eyes = `
+          <ellipse cx="56" cy="71" rx="6" ry="3.2" fill="#ffffff"/>
+          <ellipse cx="84" cy="71" rx="6" ry="3.2" fill="#ffffff"/>
+          <circle cx="57.5" cy="71" r="2.6" fill="#090d16"/>
+          <circle cx="85.5" cy="71" r="2.6" fill="#090d16"/>
+        `;
+        mouth = `
+          <path d="M63 89 L77 88" stroke="#334155" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+        `;
+      } else if (mood === "worried") {
+        brows = `
+          <path d="M47 66 Q55 60 64 59" stroke="#1e293b" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <path d="M93 66 Q85 60 76 59" stroke="#1e293b" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+        `;
+        eyes = `
+          <circle cx="56" cy="72" r="4.8" fill="#0f172a"/>
+          <circle cx="84" cy="72" r="4.8" fill="#0f172a"/>
+          <circle cx="56" cy="72" r="1.6" fill="#ffffff"/>
+          <circle cx="84" cy="72" r="1.6" fill="#ffffff"/>
+        `;
+        mouth = `
+          <path d="M61 92 Q70 85 79 92" stroke="#9f1239" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="emoBg_${key}_${mood}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${p.bg0}"/>
+              <stop offset="100%" stop-color="${p.bg1}"/>
+            </linearGradient>
+          </defs>
+          <rect width="140" height="140" fill="url(#emoBg_${key}_${mood})"/>
+          <circle cx="70" cy="73" r="36" fill="#f3d2b3"/>
+          <path d="M32 59 C30 25, 56 17, 72 21 C94 17, 110 29, 108 61 C102 43, 88 35, 70 37 C52 35, 38 43, 32 59 Z" fill="${p.hair}"/>
+          <circle cx="33" cy="64" r="9.5" fill="${p.hair}"/>
+          <circle cx="107" cy="64" r="9.5" fill="${p.hair}"/>
+          ${brows}
+          ${eyes}
+          ${mouth}
+          <path d="M34 128 Q44 102 70 102 Q96 102 106 128 Z" fill="${p.suit}"/>
+        </svg>`;
+    }
+
+    function buildRapAvatarSvg(key, mouthOpen = 0, bounceY = 0) {
+      const palettes = {
+        beethoven: { bg0: "#1e3a8a", bg1: "#0f172a", hair: "#e2e8f0", suit: "#1e293b" },
+        mozart: { bg0: "#6d28d9", bg1: "#1e1b4b", hair: "#f8fafc", suit: "#991b1b" },
+        vivaldi: { bg0: "#0f766e", bg1: "#042f2e", hair: "#ea580c", suit: "#115e59" }
+      };
+      const p = palettes[key] || palettes.beethoven;
+      const mouthH = Math.max(2, Math.min(13, mouthOpen));
+
+      return `
+        <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="rapBg_${key}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${p.bg0}"/>
+              <stop offset="100%" stop-color="${p.bg1}"/>
+            </linearGradient>
+          </defs>
+          <rect width="140" height="140" fill="url(#rapBg_${key})"/>
+          <g transform="translate(0, ${bounceY.toFixed(1)})">
+            <circle cx="70" cy="74" r="36" fill="#f3d2b3"/>
+            <path d="M32 60 C30 26, 56 18, 72 22 C94 18, 110 30, 108 62 C102 44, 88 36, 70 38 C52 36, 38 44, 32 60 Z" fill="${p.hair}"/>
+            <circle cx="33" cy="64" r="10" fill="${p.hair}"/>
+            <circle cx="107" cy="64" r="10" fill="${p.hair}"/>
+            <circle cx="57" cy="72" r="4" fill="#1e293b"/>
+            <circle cx="83" cy="72" r="4" fill="#1e293b"/>
+            <path d="M51 63 L63 65" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M89 63 L77 65" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="70" cy="91" rx="10" ry="${mouthH.toFixed(1)}" fill="#7f1d1d" stroke="#fda4af" stroke-width="1.5"/>
+            <path d="M34 128 Q44 102 70 102 Q96 102 106 128 Z" fill="${p.suit}"/>
+            <rect x="94" y="96" width="12" height="22" rx="4" fill="#334155" stroke="#cbd5e1" stroke-width="1.5"/>
+            <circle cx="100" cy="93" r="8" fill="#64748b" stroke="#f8fafc" stroke-width="1.5"/>
+            <line x1="100" y1="118" x2="100" y2="136" stroke="#94a3b8" stroke-width="3"/>
+          </g>
+        </svg>`;
+    }
+
+    function buildTestingComposerSvg(key, lookShiftX = 0, chinTapY = 0, handWaveAngle = 0) {
+      const palettes = {
+        beethoven: { bg0: "#312e81", bg1: "#090d16", hair: "#e2e8f0", suit: "#1e293b" },
+        mozart: { bg0: "#4c1d95", bg1: "#090d16", hair: "#f8fafc", suit: "#7f1d1d" },
+        vivaldi: { bg0: "#134e4a", bg1: "#090d16", hair: "#ea580c", suit: "#115e59" }
+      };
+      const p = palettes[key] || palettes.beethoven;
+      const eyeX = Math.max(-5, Math.min(5, lookShiftX));
+
+      return `
+        <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="testBg_${key}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${p.bg0}"/>
+              <stop offset="100%" stop-color="${p.bg1}"/>
+            </linearGradient>
+          </defs>
+          <rect width="140" height="140" fill="url(#testBg_${key})"/>
+          <circle cx="70" cy="70" r="35" fill="#f3d2b3"/>
+          <path d="M33 56 C31 24, 56 16, 72 20 C94 16, 109 28, 107 58 C101 41, 88 34, 70 36 C52 34, 39 41, 33 56 Z" fill="${p.hair}"/>
+          <circle cx="34" cy="61" r="9.5" fill="${p.hair}"/>
+          <circle cx="106" cy="61" r="9.5" fill="${p.hair}"/>
+
+          <path d="M48 61 L64 66" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M92 61 L76 66" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="57" cy="70" rx="6.5" ry="3.4" fill="#ffffff"/>
+          <ellipse cx="83" cy="70" rx="6.5" ry="3.4" fill="#ffffff"/>
+          <circle cx="${(57 + eyeX).toFixed(1)}" cy="70" r="2.7" fill="#090d16"/>
+          <circle cx="${(83 + eyeX).toFixed(1)}" cy="70" r="2.7" fill="#090d16"/>
+
+          <path d="M62 88 Q70 85 78 89" stroke="#334155" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <path d="M32 128 Q42 100 70 100 Q98 100 108 128 Z" fill="${p.suit}"/>
+
+          <g transform="translate(0, ${chinTapY.toFixed(1)})">
+            <rect x="44" y="96" width="12" height="24" rx="5" fill="#f3d2b3"/>
+            <ellipse cx="55" cy="95" rx="9" ry="6" fill="#f3d2b3"/>
+          </g>
+
+          <g transform="translate(102, 98) rotate(${handWaveAngle.toFixed(1)})">
+            <rect x="-5" y="0" width="11" height="24" rx="5" fill="#f3d2b3"/>
+            <circle cx="0" cy="-3" r="7" fill="#f3d2b3"/>
+          </g>
+        </svg>`;
+    }
+
+    const PORTRAIT_SVGS = {
+      beethoven: buildRapAvatarSvg("beethoven", 2, 0),
+      mozart: buildRapAvatarSvg("mozart", 2, 0),
+      vivaldi: buildRapAvatarSvg("vivaldi", 2, 0)
+    };
+
+    const N = {
+      E3: 164.81, G3: 196.00, A3: 220.00, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+      G4: 392.00, Gs4: 415.30, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, Ds5: 622.25,
+      E5: 659.25, F5: 698.46, G5: 783.99
+    };
+
+    const SONGS = [
+      {
+        id: "elise",
+        title: "01. 엘리제를 위하여 (A→B→C 편곡)",
+        composer: "루트비히 판 베토벤",
+        mcName: "MC 베토벤 · 3악장 구성",
+        era: "1770–1827 · A주제 → 전개 → C재현",
+        portrait: "beethoven",
+        rapLines: [
+          "\"A→B→C 악장으로 흐른다! 장르 전환 중엔 곡 타이머 정지!\"",
+          "\"100콤보 찍으면 3초 시험 후 10초 무작위 장르!\""
+        ],
+        testLines: [
+          "\"100콤보 달성! 이제 곡 타이머를 멈추고 시험한다.\"",
+          "\"3초 줄게. 10초간 무작위 장르 타겟도 맞춰봐!\""
+        ],
+        desc: "A주제 → B전개부 → C재현부 흐름으로 구성된 편곡",
+        stepMs: 245,
+        sections: [
+          [
+            [N.E5, 0], [N.Ds5, 1], [N.E5, 2], [N.Ds5, 3], [N.E5, 4], [N.B4, 5], [N.D5, 6], [N.C5, 7],
+            [N.A4, 8, true], [N.C4, 12], [N.E4, 13], [N.A4, 14],
+            [N.B4, 15, true], [N.E3, 19], [N.Gs4, 20], [N.B4, 21],
+            [N.C5, 22, true], [N.E3, 26], [N.E4, 27], [N.E5, 28]
+          ],
+          [
+            [N.C5, 0], [N.D5, 1], [N.E5, 2, true], [N.F5, 6], [N.E5, 7], [N.D5, 8],
+            [N.C5, 9, true], [N.G4, 13], [N.A4, 14], [N.B4, 15], [N.C5, 16, true],
+            [N.D5, 20], [N.B4, 21], [N.G4, 22], [N.E4, 23, true]
+          ],
+          [
+            [N.E5, 0], [N.Ds5, 1], [N.E5, 2], [N.Ds5, 3], [N.E5, 4], [N.B4, 5], [N.D5, 6], [N.C5, 7],
+            [N.A4, 8, true], [N.C4, 12], [N.E4, 13], [N.C5, 14],
+            [N.B4, 15], [N.C5, 16], [N.D5, 17], [N.E5, 18], [N.A4, 19, true]
+          ]
+        ]
+      },
+      {
+        id: "turkish",
+        title: "02. 터키 행진곡 (A→B→C 편곡)",
+        composer: "볼프강 아마데우스 모차르트",
+        mcName: "MC 모차르트 · 론도 전개",
+        era: "1756–1791 · 경쾌한 주제 → 변주 → 행진 피날레",
+        portrait: "mozart",
+        rapLines: [
+          "\"론도처럼 테마가 바뀌며 달린다! 톡톡 끊어쳐봐!\"",
+          "\"100콤보 달성 시 타이머 정지 후 10초 무작위 장르!\""
+        ],
+        testLines: [
+          "\"오호, 100콤보라니! 곡 타이머 홀드하고 시험 시작!\"",
+          "\"3초 카운트 끝나면 10초간 무작위 장르 타겟 등장!\""
+        ],
+        desc: "경쾌한 주제 → 변주 악절 → 행진 마무리 구성",
+        stepMs: 225,
+        sections: [
+          [
+            [N.B4, 0], [N.A4, 1], [N.Gs4, 2], [N.A4, 3], [N.C5, 4, true],
+            [N.D5, 8], [N.C5, 9], [N.B4, 10], [N.C5, 11], [N.E5, 12, true],
+            [N.F5, 16], [N.E5, 17], [N.Ds5, 18], [N.E5, 19], [N.F5, 20], [N.E5, 21]
+          ],
+          [
+            [N.E5, 0], [N.D5, 1], [N.C5, 2], [N.B4, 3], [N.A4, 4, true],
+            [N.C5, 8], [N.E5, 9], [N.G5, 10], [N.E5, 11], [N.D5, 12, true],
+            [N.B4, 16], [N.C5, 17], [N.D5, 18], [N.B4, 19], [N.E4, 20, true]
+          ],
+          [
+            [N.B4, 0], [N.A4, 1], [N.Gs4, 2], [N.A4, 3], [N.C5, 4], [N.E5, 5],
+            [N.D5, 6], [N.C5, 7], [N.B4, 8], [N.C5, 9], [N.A4, 10, true]
+          ]
+        ]
+      },
+      {
+        id: "spring",
+        title: "03. 봄의 선율 (A→B→C 편곡)",
+        composer: "안토니오 비발디 풍 메들리",
+        mcName: "MC 비발디 · 시즌 전개",
+        era: "1678–1741 · 봄의 서곡 → 화사한 선율 → 밝은 종결",
+        portrait: "vivaldi",
+        rapLines: [
+          "\"A·B·C 계절이 바뀌듯 멜로디도 흐른다!\"",
+          "\"100콤보 돌파! 타이머 정지 후 10초 무작위 장르!\""
+        ],
+        testLines: [
+          "\"100콤보까지 잘 왔어. 곡 타이머 멈추고 시험하지.\"",
+          "\"3초 뒤 10초간 무작위 장르 타겟을 노려봐!\""
+        ],
+        desc: "화사한 서곡 → 중간 선율 → 밝은 종결 악장",
+        stepMs: 240,
+        sections: [
+          [
+            [N.C4, 0, true], [N.E4, 4], [N.G4, 5], [N.C5, 6, true],
+            [N.B4, 10], [N.G4, 11], [N.D4, 12], [N.G4, 13, true],
+            [N.A4, 17], [N.E4, 18], [N.C4, 19], [N.E4, 20, true]
+          ],
+          [
+            [N.F4, 0], [N.A4, 1], [N.C5, 2], [N.F5, 3, true],
+            [N.E5, 7], [N.D5, 8], [N.C5, 9], [N.G4, 10, true],
+            [N.A4, 14], [N.B4, 15], [N.C5, 16], [N.D5, 17], [N.E5, 18, true]
+          ],
+          [
+            [N.G5, 0], [N.E5, 1], [N.C5, 2], [N.G4, 3], [N.E4, 4],
+            [N.D4, 5], [N.G4, 6], [N.B4, 7], [N.D5, 8], [N.C5, 9, true]
+          ]
+        ]
+      }
+    ];
+
+    let selectedSongIndex = 0;
+    let selectedDiffKey = "NORMAL";
+
+    function getBestScore(songId, diffKey) {
+      try {
+        return Number(localStorage.getItem(`rhythm4k_best_${songId}_${diffKey}`) || "0") || 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function setBestScore(songId, diffKey, score) {
+      try {
+        localStorage.setItem(`rhythm4k_best_${songId}_${diffKey}`, String(score));
+      } catch (_) {}
+    }
+
+    function pseudoJitter(seed) {
+      const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    function buildChartData(song, diffCfg) {
+      const tempoMult = diffCfg.tempoMult || 1.0;
+      const stepMs = Math.max(105, Math.round(song.stepMs / tempoMult));
+      const rawEvents = [];
+      let cursorMs = Math.round(1200 / tempoMult);
+
+      const sectionOrder = [0, 1, 2, 0, 1, 2];
+      sectionOrder.forEach((secIdx, orderIdx) => {
+        const secPattern = song.sections[secIdx];
+        for (const [freq, step, isLong] of secPattern) {
+          const t = cursorMs + step * stepMs;
+          rawEvents.push({
+            timeMs: t,
+            freq,
+            durMs: isLong ? stepMs * 1.8 : stepMs * 0.85,
+            isLong: Boolean(isLong),
+            blockIdx: orderIdx,
+            step
+          });
+        }
+        const maxStep = Math.max(...secPattern.map((p) => p[1])) + 3;
+        cursorMs += maxStep * stepMs;
+      });
+
+      const totalDuration = cursorMs + Math.round(1800 / tempoMult);
+
+      const audioEvents = rawEvents.map((ev) => ({
+        timeSec: ev.timeMs / 1000,
+        freq: ev.freq,
+        durSec: Math.max(0.14, ev.durMs / 1000)
+      }));
+
+      const candidateNotes = [];
+      let noteId = 1;
+      let lastLane = 0;
+      let lastWasLong = false;
+      let lastWasChord = false;
+
+      rawEvents.forEach((ev, idx) => {
+        const jitter = pseudoJitter(idx + ev.blockIdx * 17);
+        let lane = (lastLane + (jitter > 0.72 ? 2 : 1) + (ev.step % 2)) % 4;
+        if (lane === lastLane) lane = (lane + 1) % 4;
+
+        const wantLong = !lastWasLong && !lastWasChord && (ev.isLong || jitter < diffCfg.longChance);
+        const duration = wantLong
+          ? Math.min(620, Math.max(210, Math.round(ev.durMs * 0.72 * diffCfg.longRatio)))
+          : 0;
+
+        const wantChord =
+          !wantLong &&
+          !lastWasLong &&
+          !lastWasChord &&
+          idx > 3 &&
+          (idx + Math.floor(jitter * 3)) % diffCfg.chordMod === 0;
+
+        candidateNotes.push({
+          id: noteId++,
+          lane,
+          time: ev.timeMs,
+          duration,
+          hit: false,
+          holding: false,
+          holdBroken: false,
+          judgedEnd: false,
+          missed: false
+        });
+
+        if (wantChord) {
+          const chordLane = (lane + (jitter > 0.5 ? 2 : 1)) % 4;
+          candidateNotes.push({
+            id: noteId++,
+            lane: chordLane,
+            time: ev.timeMs,
+            duration: 0,
+            hit: false,
+            holding: false,
+            holdBroken: false,
+            judgedEnd: false,
+            missed: false
+          });
+        }
+
+        lastLane = lane;
+        lastWasLong = duration > 0;
+        lastWasChord = wantChord;
+      });
+
+      candidateNotes.sort((a, b) => a.time - b.time || a.lane - b.lane);
+
+      const filteredNotes = [];
+      const laneReadyTime = [-Infinity, -Infinity, -Infinity, -Infinity];
+      let anyNoteReadyTime = -Infinity;
+
+      for (const n of candidateNotes) {
+        const isChordPair =
+          filteredNotes.length > 0 &&
+          Math.abs(filteredNotes[filteredNotes.length - 1].time - n.time) <= 2;
+
+        if (!isChordPair && n.time < anyNoteReadyTime) continue;
+        if (n.time < laneReadyTime[n.lane]) continue;
+
+        filteredNotes.push(n);
+
+        const occupiedEnd = n.duration > 0 ? n.time + n.duration : n.time;
+        laneReadyTime[n.lane] = Math.max(
+          laneReadyTime[n.lane],
+          occupiedEnd + (n.duration > 0 ? diffCfg.minGapAfterLongMs : diffCfg.minSameLaneGapMs)
+        );
+
+        if (!isChordPair) {
+          anyNoteReadyTime = Math.max(
+            anyNoteReadyTime,
+            n.time + (n.duration > 0 ? diffCfg.minAnyNoteGapMs + 35 : diffCfg.minAnyNoteGapMs)
+          );
+        }
+      }
+
+      return { notes: filteredNotes, audioEvents, totalDuration };
+    }
+
+    function createRandomGenreTargets(durationMs) {
+      const list = [];
+      let id = 1;
+      let hitMs = GENRE_APPROACH_MS;
+      while (hitMs <= durationMs - 250) {
+        list.push({
+          id: id++,
+          lane: id % 4,
+          hitElapsedMs: hitMs,
+          hit: false,
+          missed: false
+        });
+        hitMs += GENRE_BEAT_INTERVAL_MS;
+      }
+      return list;
+    }
+
+    function drawTilePreview() {
+      const pCanvas = document.getElementById("previewCanvas");
+      const pCtx = pCanvas.getContext("2d");
+      const song = SONGS[selectedSongIndex];
+      const diffCfg = DIFFICULTIES[selectedDiffKey];
+      const chart = buildChartData(song, diffCfg);
+
+      const multTag = selectedDiffKey === "HARD" ? ` (${hardTempoMultiplier.toFixed(2)}x)` : "";
+      document.getElementById("previewStats").textContent =
+        `${chart.notes.length} NOTES · ${diffCfg.label}${multTag}`;
+
+      const pw = pCanvas.width;
+      const ph = pCanvas.height;
+      const colW = pw / 4;
+      const baseLineY = ph - 42;
+      const windowMs = 2400;
+
+      pCtx.clearRect(0, 0, pw, ph);
+
+      for (let i = 0; i < 4; i++) {
+        pCtx.fillStyle = i % 2 === 0 ? "#0f1521" : "#131b29";
+        pCtx.fillRect(i * colW, 0, colW, ph);
+        pCtx.strokeStyle = "#1e293b";
+        pCtx.lineWidth = 1;
+        pCtx.beginPath();
+        pCtx.moveTo(i * colW, 0);
+        pCtx.lineTo(i * colW, ph);
+        pCtx.stroke();
+      }
+
+      pCtx.strokeStyle = "#38bdf8";
+      pCtx.lineWidth = 2.5;
+      pCtx.beginPath();
+      pCtx.moveTo(0, baseLineY);
+      pCtx.lineTo(pw, baseLineY);
+      pCtx.stroke();
+
+      const firstNoteTime = chart.notes.length > 0 ? chart.notes[0].time : 1000;
+      const sampleNotes = chart.notes.filter(
+        (n) => n.time >= firstNoteTime && n.time <= firstNoteTime + windowMs
+      );
+
+      for (const n of sampleNotes) {
+        const lane = LANES[n.lane];
+        const x = n.lane * colW + 7;
+        const w = colW - 14;
+        const dt = n.time - firstNoteTime;
+        const headY = baseLineY - (dt / windowMs) * (baseLineY - 24);
+
+        if (n.duration > 0) {
+          const h = Math.max(12, (n.duration / windowMs) * (baseLineY - 24));
+          pCtx.fillStyle = lane.color;
+          pCtx.globalAlpha = 0.42;
+          pCtx.fillRect(x + 6, headY - h, w - 12, h);
+          pCtx.globalAlpha = 1;
+        }
+
+        pCtx.fillStyle = lane.color;
+        pCtx.fillRect(x, headY - 7, w, 14);
+      }
+
+      for (let i = 0; i < 4; i++) {
+        pCtx.fillStyle = "#94a3b8";
+        pCtx.font = "700 12px sans-serif";
+        pCtx.textAlign = "center";
+        pCtx.fillText(LANES[i].label, i * colW + colW / 2, ph - 16);
+      }
+    }
+
+    function renderSelectUI() {
+      const song = SONGS[selectedSongIndex];
+      const diffCfg = DIFFICULTIES[selectedDiffKey];
+      const previewChart = buildChartData(song, diffCfg);
+
+      document.getElementById("portraitWrap").innerHTML = PORTRAIT_SVGS[song.portrait] || "";
+      document.getElementById("composerName").textContent = song.composer;
+      document.getElementById("composerEra").textContent = song.era;
+      timeText.textContent = `0:00 / ${formatTime(previewChart.totalDuration)}`;
+
+      const listEl = document.getElementById("songList");
+      listEl.innerHTML = "";
+      SONGS.forEach((s, idx) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "song-card" + (idx === selectedSongIndex ? " selected" : "");
+        const best = getBestScore(s.id, selectedDiffKey);
+        card.innerHTML = `
+          <div class="song-top">
+            <span class="song-title">${s.title}</span>
+            <span class="song-best">BEST ${best.toLocaleString()}</span>
+          </div>
+          <div class="song-desc">${s.desc}</div>
+        `;
+        card.addEventListener("click", () => {
+          selectedSongIndex = idx;
+          renderSelectUI();
+          updateHUD(0);
+          syncCornerComposerEmotion();
+        });
+        listEl.appendChild(card);
+      });
+
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.diff === selectedDiffKey);
+      });
+
+      const hardRow = document.getElementById("hardSpeedRow");
+      hardRow.classList.toggle("visible", selectedDiffKey === "HARD");
+      document.querySelectorAll(".speed-pill").forEach((pill) => {
+        pill.classList.toggle("active", Number(pill.dataset.mult) === hardTempoMultiplier);
+      });
+
+      document.getElementById("diffBadge").textContent =
+        selectedDiffKey === "HARD" ? `HARD (${hardTempoMultiplier.toFixed(2)}x)` : diffCfg.label;
+      document.getElementById("diffSummary").textContent = diffCfg.summary;
+      syncTicketUI();
+      drawTilePreview();
+    }
+
+    class ClassicSongEngine {
+      constructor() {
+        this.ctx = null;
+        this.events = [];
+        this.nextIdx = 0;
+        this.playing = false;
+        this.paused = false;
+        this.startTime = 0;
+        this.pausedAt = 0;
+        this.genreHoldPausedMs = 0;
+        this.totalDuration = 75000;
+        this.rafId = null;
+        this.onFinish = null;
+      }
+
+      ensureAudioContext() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!this.ctx && AudioCtx) this.ctx = new AudioCtx();
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      playTone(freq, whenSec, durSec, volume = 0.14, type = "triangle") {
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, whenSec);
+
+          gain.gain.setValueAtTime(0.0001, whenSec);
+          gain.gain.linearRampToValueAtTime(volume, whenSec + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, whenSec + durSec);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(whenSec);
+          osc.stop(whenSec + durSec + 0.02);
+        } catch (_) {}
+      }
+
+      playRandomGenreHit(genreId, isPerfect = true) {
+        this.ensureAudioContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + 0.005;
+        if (genreId === "NEON_PULSE") {
+          this.playTone(isPerfect ? 783.99 : 587.33, now, 0.12, 0.16, "sawtooth");
+          this.playTone(isPerfect ? 1174.66 : 880, now + 0.02, 0.14, 0.11, "sine");
+        } else if (genreId === "ORBIT_STRIKE") {
+          this.playTone(isPerfect ? 659.25 : 493.88, now, 0.13, 0.16, "triangle");
+          this.playTone(isPerfect ? 1318.51 : 987.77, now + 0.02, 0.12, 0.1, "square");
+        } else {
+          this.playTone(isPerfect ? 523.25 : 392.0, now, 0.14, 0.16, "sine");
+          this.playTone(isPerfect ? 1046.5 : 783.99, now + 0.025, 0.15, 0.11, "triangle");
+        }
+      }
+
+      playRapBeatStep(stepIdx) {
+        this.ensureAudioContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + 0.01;
+        if (stepIdx % 2 === 0) {
+          this.playTone(110, now, 0.14, 0.16, "sine");
+        } else {
+          this.playTone(220, now, 0.09, 0.11, "square");
+        }
+        const vocalNotes = [392.0, 440.0, 523.25, 587.33, 523.25, 440.0, 659.25, 587.33];
+        this.playTone(vocalNotes[stepIdx % vocalNotes.length], now + 0.02, 0.13, 0.11, "sawtooth");
+      }
+
+      playCountdownBeep(isGo = false) {
+        this.ensureAudioContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + 0.01;
+        this.playTone(isGo ? 880 : 587.33, now, isGo ? 0.22 : 0.12, 0.14, "sine");
+      }
+
+      playClearFanfare(isFullCombo) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + 0.04;
+        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, idx) => {
+          this.playTone(f, now + idx * 0.085, 0.55, 0.18, "triangle");
+        });
+        if (isFullCombo) {
+          [1046.50, 1318.51, 1567.98, 2093.00].forEach((f, idx) => {
+            this.playTone(f, now + 0.45 + idx * 0.075, 0.7, 0.16, "sine");
+          });
+        }
+      }
+
+      syncEventCursorToElapsedSec(elapsedSec) {
+        let idx = 0;
+        while (idx < this.events.length && this.events[idx].timeSec < elapsedSec - 0.04) {
+          idx++;
+        }
+        this.nextIdx = idx;
+      }
+
+      _runLoop() {
+        const loop = () => {
+          if (!this.playing || this.paused) return;
+          const elapsedSec = this.getElapsedMs() / 1000;
+          if (this.ctx && this.ctx.state === "running") {
+            const nowAudio = this.ctx.currentTime;
+            while (this.nextIdx < this.events.length && this.events[this.nextIdx].timeSec <= elapsedSec + 0.08) {
+              const ev = this.events[this.nextIdx];
+              const playAt = nowAudio + Math.max(0, ev.timeSec - elapsedSec);
+              this.playTone(ev.freq, playAt, ev.durSec);
+              this.nextIdx++;
+            }
+          }
+
+          if (elapsedSec * 1000 >= this.totalDuration) {
+            this.stop();
+            if (this.onFinish) this.onFinish();
+            return;
+          }
+          this.rafId = requestAnimationFrame(loop);
+        };
+        this.rafId = requestAnimationFrame(loop);
+      }
+
+      start(audioEvents, totalDuration, onFinish) {
+        this.stop();
+        this.ensureAudioContext();
+        this.events = audioEvents;
+        this.nextIdx = 0;
+        this.playing = true;
+        this.paused = false;
+        this.genreHoldPausedMs = 0;
+        this.totalDuration = totalDuration;
+        this.onFinish = onFinish;
+        this.startTime = performance.now();
+        this._runLoop();
+      }
+
+      pause() {
+        if (!this.playing || this.paused) return;
+        this.paused = true;
+        this.pausedAt = performance.now();
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      }
+
+      resume() {
+        if (!this.playing || !this.paused) return;
+        const pausedDuration = performance.now() - this.pausedAt;
+        this.startTime += pausedDuration;
+        this.paused = false;
+        this.ensureAudioContext();
+        this._runLoop();
+      }
+
+      holdSongTimerForGenre() {
+        if (!this.playing) return;
+        if (!this.paused) {
+          this.paused = true;
+          this.pausedAt = performance.now();
+        }
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      }
+
+      releaseSongTimerAfterGenre() {
+        if (!this.playing) return;
+        if (this.paused) {
+          const heldMs = performance.now() - this.pausedAt;
+          this.startTime += heldMs;
+          this.genreHoldPausedMs += heldMs;
+          this.paused = false;
+        }
+        this.syncEventCursorToElapsedSec(this.getElapsedMs() / 1000);
+        this.ensureAudioContext();
+        this._runLoop();
+      }
+
+      stop() {
+        this.playing = false;
+        this.paused = false;
+        this.genreHoldPausedMs = 0;
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      }
+
+      getElapsedMs() {
+        if (!this.playing) return 0;
+        if (this.paused) return Math.max(0, this.pausedAt - this.startTime);
+        return Math.max(0, performance.now() - this.startTime);
+      }
+    }
+
+    const gameWrapper = document.getElementById("gameWrapper");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const bgm = new ClassicSongEngine();
+
+    const hpBar = document.getElementById("hpBar");
+    const hpText = document.getElementById("hpText");
+    const progBar = document.getElementById("progBar");
+    const timeText = document.getElementById("timeText");
+    const scoreText = document.getElementById("scoreText");
+    const comboNum = document.getElementById("comboNum");
+    const comboTxt = document.getElementById("comboTxt");
+    const genreBanner = document.getElementById("genreBanner");
+    const composerCornerBadge = document.getElementById("composerCornerBadge");
+    const cornerAvatarBox = document.getElementById("cornerAvatarBox");
+    const cornerMoodTag = document.getElementById("cornerMoodTag");
+    const testEvalBox = document.getElementById("testEvalBox");
+    const testAvatarSvg = document.getElementById("testAvatarSvg");
+    const testLine = document.getElementById("testLine");
+    const testCountNum = document.getElementById("testCountNum");
+    const testSub = document.getElementById("testSub");
+    const judgeTxt = document.getElementById("judgeTxt");
+    const loadingStageBox = document.getElementById("loadingStageBox");
+    const countdownBox = document.getElementById("countdownBox");
+    const countdownNum = document.getElementById("countdownNum");
+    const countdownSub = document.getElementById("countdownSub");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const startOverlay = document.getElementById("startOverlay");
+    const endOverlay = document.getElementById("endOverlay");
+
+    let particles = [];
+    let celebrationActive = false;
+    let loadingRapActive = false;
+    let countingDown = false;
+    let genreTestActive = false;
+    let returningCountdownActive = false;
+    let countdownTimers = [];
+    let genreTestTimers = [];
+    let returnTimers = [];
+    let loadingRapInterval = null;
+    let loadingRapRafId = null;
+    let genreTestRafId = null;
+    let genreStageRafId = null;
+    let gameRafId = null;
+    let celebrationRafId = null;
+    let bannerTimer = null;
+    let lastCornerMoodKey = "";
+
+    let state = {
+      running: false,
+      paused: false,
+      inGenreSequence: false,
+      genreTriggered: false,
+      randomGenreActive: false,
+      randomGenreType: null,
+      randomGenreStartPerfMs: 0,
+      randomGenreDurationMs: GENRE_DURATION_MS,
+      randomGenreTargets: [],
+      genrePulseWave: 0,
+      recentMissFlashMs: 0,
+      hp: 100,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      perfect: 0,
+      good: 0,
+      miss: 0,
+      notes: [],
+      totalDuration: 75000,
+      noteSpeed: DIFFICULTIES.NORMAL.noteSpeed,
+      keyDown: [false, false, false, false],
+      laneFlash: [0, 0, 0, 0],
+      judgeTimer: null
+    };
+
+    function getSongTimerMs() {
+      if (!state.running) return 0;
+      return bgm.getElapsedMs();
+    }
+
+    function getRandomGenreElapsedMs() {
+      if (!state.randomGenreActive) return 0;
+      return Math.max(0, performance.now() - state.randomGenreStartPerfMs);
+    }
+
+    function repositionUpcomingNotesAfterGenreReturn(resumeAtMs) {
+      const upcoming = state.notes
+        .filter((n) => !n.hit && !n.missed && !n.holdBroken)
+        .sort((a, b) => a.time - b.time);
+
+      if (upcoming.length === 0) return;
+
+      const earliestAllowed = resumeAtMs + RETURN_MIN_LEAD_MS;
+      const firstNote = upcoming[0];
+
+      const shiftDelta = earliestAllowed - firstNote.time;
+      if (shiftDelta > 0) {
+        for (const n of upcoming) {
+          n.time = Math.max(earliestAllowed, n.time + shiftDelta);
+        }
+      } else if (firstNote.time < earliestAllowed) {
+        const diff = earliestAllowed - firstNote.time;
+        for (const n of upcoming) {
+          n.time += diff;
+        }
+      }
+
+      const minSpacingMs = Math.max(150, Math.round(90 / Math.max(0.35, state.noteSpeed)));
+      let prevTime = earliestAllowed - minSpacingMs;
+      for (const n of upcoming) {
+        if (n.time < prevTime + minSpacingMs) {
+          n.time = prevTime + minSpacingMs;
+        }
+        prevTime = n.time;
+      }
+
+      const lastNote = upcoming[upcoming.length - 1];
+      const neededEndMs = lastNote.time + (lastNote.duration || 0) + 1600;
+      if (neededEndMs > state.totalDuration) {
+        state.totalDuration = neededEndMs;
+        bgm.totalDuration = neededEndMs;
+      }
+    }
+
+    function syncCornerComposerEmotion() {
+      const song = SONGS[selectedSongIndex];
+      const portraitKey = song.portrait;
+      const nowPerf = performance.now();
+
+      let mood = "calm";
+      let label = "😊 평온";
+
+      if (state.recentMissFlashMs > nowPerf || state.hp <= 30) {
+        mood = "worried";
+        label = "😰 긴장";
+      } else if (state.randomGenreActive || genreTestActive) {
+        mood = "focused";
+        label = "🧐 집중";
+      } else if (state.combo >= 40) {
+        mood = "excited";
+        label = "🤩 감탄";
+      }
+
+      const cacheKey = `${portraitKey}_${mood}`;
+      if (cacheKey === lastCornerMoodKey) return;
+      lastCornerMoodKey = cacheKey;
+
+      cornerAvatarBox.innerHTML = buildEmotionAvatarSvg(portraitKey, mood);
+      cornerMoodTag.textContent = label;
+      composerCornerBadge.className = `composer-corner-badge mood-${mood}`;
+    }
+
+    function showGenreBanner(text) {
+      genreBanner.textContent = text;
+      genreBanner.classList.add("show");
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        genreBanner.classList.remove("show");
+      }, 2200);
+    }
+
+    function formatTime(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function spawnBurst(x, y, count, colors, speedScale = 1) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = (2.2 + Math.random() * 5.2) * speedScale;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: 3 + Math.random() * 4.5,
+          color: colors[i % colors.length],
+          alpha: 1,
+          life: 45 + Math.floor(Math.random() * 30)
+        });
+      }
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.life--;
+        p.alpha = Math.max(0, p.life / 60);
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+    }
+
+    function showJudge(label, color) {
+      judgeTxt.textContent = label;
+      judgeTxt.style.color = color;
+      judgeTxt.style.opacity = "1";
+      judgeTxt.style.transform = "scale(1.06)";
+      clearTimeout(state.judgeTimer);
+      state.judgeTimer = setTimeout(() => {
+        judgeTxt.style.opacity = "0";
+        judgeTxt.style.transform = "scale(0.92)";
+      }, 280);
+    }
+
+    function start3SecReturnTo4KCountdown() {
+      if (returningCountdownActive || !state.running) return;
+      returningCountdownActive = true;
+      state.randomGenreActive = false;
+      if (genreStageRafId) {
+        cancelAnimationFrame(genreStageRafId);
+        genreStageRafId = null;
+      }
+
+      bgm.holdSongTimerForGenre();
+      const frozenSongMs = getSongTimerMs();
+
+      repositionUpcomingNotesAfterGenreReturn(frozenSongMs);
+      updateHUD(frozenSongMs);
+
+      comboTxt.textContent = "COMBO";
+      comboTxt.style.color = "#38bdf8";
+      syncCornerComposerEmotion();
+
+      draw(frozenSongMs);
+
+      countdownBox.classList.remove("hidden");
+      countdownNum.textContent = "3";
+      countdownNum.style.color = "#38bdf8";
+      countdownSub.textContent = "4키 화면 전환 완료! 위쪽 노트를 보며 Z·X·N·M 준비하세요";
+      bgm.playCountdownBeep(false);
+
+      returnTimers.push(setTimeout(() => {
+        if (!returningCountdownActive) return;
+        countdownNum.textContent = "2";
+        draw(frozenSongMs);
+        bgm.playCountdownBeep(false);
+      }, 1000));
+
+      returnTimers.push(setTimeout(() => {
+        if (!returningCountdownActive) return;
+        countdownNum.textContent = "1";
+        draw(frozenSongMs);
+        bgm.playCountdownBeep(false);
+      }, 2000));
+
+      returnTimers.push(setTimeout(() => {
+        if (!returningCountdownActive) return;
+        countdownNum.textContent = "4K!";
+        countdownNum.style.color = "#fde047";
+        draw(frozenSongMs);
+        bgm.playCountdownBeep(true);
+      }, 2750));
+
+      returnTimers.push(setTimeout(() => {
+        if (!returningCountdownActive) return;
+        returningCountdownActive = false;
+        state.inGenreSequence = false;
+        countdownBox.classList.add("hidden");
+        state.paused = false;
+
+        bgm.releaseSongTimerAfterGenre();
+        const resumedMs = getSongTimerMs();
+        updateHUD(resumedMs);
+        draw(resumedMs);
+        showGenreBanner("↩ 4키 리듬게임 재개! (노트 여유 간격 확보)");
+        syncCornerComposerEmotion();
+        gameRafId = requestAnimationFrame(gameLoop);
+      }, GENRE_RETURN_COUNTDOWN_MS));
+    }
+
+    function updateRandomGenreTargets(elapsedGenreMs) {
+      for (const target of state.randomGenreTargets) {
+        if (target.hit || target.missed) continue;
+        if (elapsedGenreMs - target.hitElapsedMs > GENRE_HIT_GOOD_MS) {
+          target.missed = true;
+          applyJudgment("MISS", target.lane);
+          if (!state.running || state.hp <= 0) return;
+        }
+      }
+    }
+
+    function run10SecRandomGenreLoop() {
+      const step = () => {
+        if (!state.running || !state.randomGenreActive || state.paused || returningCountdownActive) return;
+        const elapsedGenreMs = getRandomGenreElapsedMs();
+        if (elapsedGenreMs >= state.randomGenreDurationMs) {
+          start3SecReturnTo4KCountdown();
+          return;
+        }
+        updateRandomGenreTargets(elapsedGenreMs);
+        if (!state.running || !state.randomGenreActive) return;
+
+        state.genrePulseWave = Math.max(0, state.genrePulseWave - 0.08);
+        updateHUD(getSongTimerMs());
+        drawRandomGenreStage(elapsedGenreMs);
+        updateAndDrawParticles();
+        syncCornerComposerEmotion();
+        genreStageRafId = requestAnimationFrame(step);
+      };
+      genreStageRafId = requestAnimationFrame(step);
+    }
+
+    function trigger3SecComposerTestAnd10SecRandomGenre() {
+      if (
+        genreTestActive ||
+        state.randomGenreActive ||
+        returningCountdownActive ||
+        state.inGenreSequence ||
+        !state.running ||
+        state.paused
+      ) {
+        return;
+      }
+
+      state.genreTriggered = true;
+      state.inGenreSequence = true;
+      genreTestActive = true;
+      state.paused = true;
+
+      bgm.holdSongTimerForGenre();
+      const frozenSongMs = getSongTimerMs();
+      updateHUD(frozenSongMs);
+
+      if (gameRafId) {
+        cancelAnimationFrame(gameRafId);
+        gameRafId = null;
+      }
+      syncCornerComposerEmotion();
+
+      const chosenGenre = RANDOM_GENRES[Math.floor(Math.random() * RANDOM_GENRES.length)];
+      state.randomGenreType = chosenGenre;
+      state.randomGenreTargets = createRandomGenreTargets(GENRE_DURATION_MS);
+
+      const song = SONGS[selectedSongIndex];
+      testEvalBox.classList.remove("hidden");
+      testLine.textContent = song.testLines ? song.testLines[0] : "\"흥, 100콤보라... 다음 10초도 버틸 수 있을까?\"";
+      testSub.textContent = `곡 타이머 정지 중 · 3초 뒤 [${chosenGenre.name}] 10초 진행`;
+      testCountNum.textContent = "3";
+      testCountNum.style.color = "#38bdf8";
+      bgm.playCountdownBeep(false);
+
+      const evalStart = performance.now();
+      const animateEval = () => {
+        if (!genreTestActive) return;
+        const elapsed = performance.now() - evalStart;
+        const lookShiftX = Math.sin(elapsed * 0.008) * 4.5;
+        const chinTapY = Math.sin(elapsed * 0.014) * 2.5;
+        const handWaveAngle = Math.sin(elapsed * 0.016) * 18;
+        testAvatarSvg.innerHTML = buildTestingComposerSvg(song.portrait, lookShiftX, chinTapY, handWaveAngle);
+
+        if (elapsed < GENRE_TEST_COUNTDOWN_MS) {
+          genreTestRafId = requestAnimationFrame(animateEval);
+        }
+      };
+      genreTestRafId = requestAnimationFrame(animateEval);
+
+      genreTestTimers.push(setTimeout(() => {
+        if (!genreTestActive) return;
+        testCountNum.textContent = "2";
+        if (song.testLines && song.testLines[1]) {
+          testLine.textContent = song.testLines[1];
+        }
+        bgm.playCountdownBeep(false);
+      }, 1000));
+
+      genreTestTimers.push(setTimeout(() => {
+        if (!genreTestActive) return;
+        testCountNum.textContent = "1";
+        bgm.playCountdownBeep(false);
+      }, 2000));
+
+      genreTestTimers.push(setTimeout(() => {
+        if (!genreTestActive) return;
+        testCountNum.textContent = "GO!";
+        testCountNum.style.color = "#f0abfc";
+        bgm.playCountdownBeep(true);
+      }, 2750));
+
+      genreTestTimers.push(setTimeout(() => {
+        if (!genreTestActive) return;
+        genreTestActive = false;
+        if (genreTestRafId) {
+          cancelAnimationFrame(genreTestRafId);
+          genreTestRafId = null;
+        }
+        testEvalBox.classList.add("hidden");
+
+        state.paused = false;
+        state.randomGenreActive = true;
+        state.randomGenreStartPerfMs = performance.now();
+        state.randomGenreDurationMs = GENRE_DURATION_MS;
+        comboTxt.textContent = chosenGenre.hudLabel;
+        comboTxt.style.color = chosenGenre.hudColor;
+        showGenreBanner(chosenGenre.banner);
+        syncCornerComposerEmotion();
+        spawnBurst(WIDTH / 2, 430, 26, ["#38bdf8", "#e879f9", "#f472b6", "#fde047"], 1.2);
+        run10SecRandomGenreLoop();
+      }, GENRE_TEST_COUNTDOWN_MS));
+    }
+
+    function applyJudgment(type, laneIdx = 0) {
+      if (!state.running || state.paused) return;
+      const hitX = state.randomGenreActive ? WIDTH / 2 : laneIdx * LANE_W + LANE_W / 2;
+      const hitY = state.randomGenreActive ? 430 : JUDGE_Y;
+
+      if (type === "PERFECT") {
+        state.perfect++;
+        state.combo++;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        const bonus = state.randomGenreActive ? 420 : 300;
+        state.score += bonus + Math.min(state.combo * 10, 500);
+        state.hp = Math.min(100, state.hp + 2.5);
+        showJudge(state.randomGenreActive ? "⚡ TARGET PERFECT!" : "PERFECT", "#38bdf8");
+        spawnBurst(
+          hitX,
+          hitY,
+          state.randomGenreActive ? 12 : 8,
+          state.randomGenreActive ? ["#38bdf8", "#e879f9", "#fde047", "#ffffff"] : ["#38bdf8", "#fde047", "#ffffff"],
+          0.9
+        );
+      } else if (type === "GOOD") {
+        state.good++;
+        state.combo++;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        const bonus = state.randomGenreActive ? 220 : 150;
+        state.score += bonus + Math.min(state.combo * 5, 250);
+        state.hp = Math.min(100, state.hp + 1);
+        showJudge(state.randomGenreActive ? "⚡ TARGET GOOD!" : "GOOD", "#4ade80");
+        spawnBurst(hitX, hitY, 7, ["#38bdf8", "#e879f9"], 0.7);
+      } else if (type === "MISS") {
+        state.miss++;
+        state.combo = 0;
+        state.recentMissFlashMs = performance.now() + 1400;
+        state.hp = Math.max(0, state.hp - 12);
+        showJudge("MISS", "#fb7185");
+      }
+
+      updateHUD(getSongTimerMs());
+      syncCornerComposerEmotion();
+
+      if (state.hp <= 0) {
+        finishGame(false);
+        return;
+      }
+
+      if (!state.genreTriggered && state.combo >= GENRE_SHIFT_COMBO) {
+        trigger3SecComposerTestAnd10SecRandomGenre();
+      }
+    }
+
+    function updateHUD(nowMs = 0) {
+      const dur = state.totalDuration || 75000;
+      hpText.textContent = Math.round(state.hp);
+      hpBar.style.width = `${state.hp}%`;
+      if (state.hp > 50) {
+        hpBar.style.background = "linear-gradient(90deg, #22c55e, #4ade80)";
+      } else if (state.hp > 25) {
+        hpBar.style.background = "linear-gradient(90deg, #eab308, #facc15)";
+      } else {
+        hpBar.style.background = "linear-gradient(90deg, #ef4444, #f87171)";
+      }
+
+      const ratio = Math.min(1, Math.max(0, nowMs / dur));
+      progBar.style.width = `${ratio * 100}%`;
+      timeText.textContent = `${formatTime(nowMs)} / ${formatTime(dur)}`;
+      scoreText.textContent = String(state.score).padStart(6, "0");
+      comboNum.textContent = state.combo;
+    }
+
+    function stopAllLoops() {
+      celebrationActive = false;
+      loadingRapActive = false;
+      countingDown = false;
+      genreTestActive = false;
+      returningCountdownActive = false;
+      isSpinningRoulette = false;
+      if (rouletteAnimId) {
+        cancelAnimationFrame(rouletteAnimId);
+        rouletteAnimId = null;
+      }
+      genreBanner.classList.remove("show");
+      countdownTimers.forEach((id) => clearTimeout(id));
+      countdownTimers = [];
+      genreTestTimers.forEach((id) => clearTimeout(id));
+      genreTestTimers = [];
+      returnTimers.forEach((id) => clearTimeout(id));
+      returnTimers = [];
+      if (loadingRapInterval) {
+        clearInterval(loadingRapInterval);
+        loadingRapInterval = null;
+      }
+      if (loadingRapRafId) {
+        cancelAnimationFrame(loadingRapRafId);
+        loadingRapRafId = null;
+      }
+      if (genreTestRafId) {
+        cancelAnimationFrame(genreTestRafId);
+        genreTestRafId = null;
+      }
+      if (genreStageRafId) {
+        cancelAnimationFrame(genreStageRafId);
+        genreStageRafId = null;
+      }
+      testEvalBox.classList.add("hidden");
+      loadingStageBox.classList.add("hidden");
+      countdownBox.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      document.getElementById("rouletteOverlay").classList.add("hidden");
+      if (gameRafId) {
+        cancelAnimationFrame(gameRafId);
+        gameRafId = null;
+      }
+      if (celebrationRafId) {
+        cancelAnimationFrame(celebrationRafId);
+        celebrationRafId = null;
+      }
+    }
+
+    function pauseGame() {
+      if (!state.running || state.paused || state.inGenreSequence) return;
+      state.paused = true;
+      bgm.pause();
+      if (gameRafId) {
+        cancelAnimationFrame(gameRafId);
+        gameRafId = null;
+      }
+      pauseOverlay.classList.remove("hidden");
+    }
+
+    function resumeGame() {
+      if (!state.running || !state.paused || state.inGenreSequence || genreTestActive || returningCountdownActive) return;
+      state.paused = false;
+      pauseOverlay.classList.add("hidden");
+      bgm.resume();
+      gameRafId = requestAnimationFrame(gameLoop);
+    }
+
+    function openSongSelect() {
+      stopAllLoops();
+      bgm.stop();
+      state.running = false;
+      state.paused = false;
+      state.inGenreSequence = false;
+      state.randomGenreActive = false;
+      state.randomGenreType = null;
+      state.randomGenreTargets = [];
+      state.recentMissFlashMs = 0;
+      comboTxt.textContent = "COMBO";
+      comboTxt.style.color = "#38bdf8";
+      const chart = buildChartData(SONGS[selectedSongIndex], DIFFICULTIES[selectedDiffKey]);
+      state.totalDuration = chart.totalDuration;
+      gameWrapper.classList.add("wide-select");
+      renderSelectUI();
+      updateHUD(0);
+      syncCornerComposerEmotion();
+      draw(0);
+      endOverlay.classList.add("hidden");
+      startOverlay.classList.remove("hidden");
+    }
+
+    function beginCountdownAfterLoading(chart) {
+      countingDown = true;
+      countdownBox.classList.remove("hidden");
+      countdownNum.textContent = "3";
+      countdownNum.style.color = "#38bdf8";
+      countdownSub.textContent = "Z · X · N · M 키 준비! (100콤보 시 10초 무작위 장르!)";
+      bgm.playCountdownBeep(false);
+
+      countdownTimers.push(setTimeout(() => {
+        if (!countingDown) return;
+        countdownNum.textContent = "2";
+        bgm.playCountdownBeep(false);
+      }, 1000));
+
+      countdownTimers.push(setTimeout(() => {
+        if (!countingDown) return;
+        countdownNum.textContent = "1";
+        bgm.playCountdownBeep(false);
+      }, 2000));
+
+      countdownTimers.push(setTimeout(() => {
+        if (!countingDown) return;
+        countdownNum.textContent = "GO!";
+        countdownNum.style.color = "#fde047";
+        bgm.playCountdownBeep(true);
+      }, 2700));
+
+      countdownTimers.push(setTimeout(() => {
+        if (!countingDown) return;
+        countingDown = false;
+        countdownBox.classList.add("hidden");
+        state.running = true;
+        bgm.start(chart.audioEvents, chart.totalDuration, () => {
+          if (state.running) finishGame(true);
+        });
+        gameRafId = requestAnimationFrame(gameLoop);
+      }, COUNTDOWN_MS));
+    }
+
+    function startGame() {
+      try {
+        errBox.style.display = "none";
+        stopAllLoops();
+        bgm.stop();
+        bgm.ensureAudioContext();
+
+        const song = SONGS[selectedSongIndex];
+        const diffCfg = DIFFICULTIES[selectedDiffKey];
+        const chart = buildChartData(song, diffCfg);
+        particles = [];
+
+        state = {
+          running: false,
+          paused: false,
+          inGenreSequence: false,
+          genreTriggered: false,
+          randomGenreActive: false,
+          randomGenreType: null,
+          randomGenreStartPerfMs: 0,
+          randomGenreDurationMs: GENRE_DURATION_MS,
+          randomGenreTargets: [],
+          genrePulseWave: 0,
+          recentMissFlashMs: 0,
+          hp: 100,
+          score: 0,
+          combo: 0,
+          maxCombo: 0,
+          perfect: 0,
+          good: 0,
+          miss: 0,
+          notes: chart.notes,
+          totalDuration: chart.totalDuration,
+          noteSpeed: diffCfg.noteSpeed,
+          keyDown: [false, false, false, false],
+          laneFlash: [0, 0, 0, 0],
+          judgeTimer: null
+        };
+
+        comboTxt.textContent = "COMBO";
+        comboTxt.style.color = "#38bdf8";
+        syncCornerComposerEmotion();
+
+        gameWrapper.classList.remove("wide-select");
+        updateHUD(0);
+        draw(0);
+        startOverlay.classList.add("hidden");
+        endOverlay.classList.add("hidden");
+        endOverlay.classList.remove("clear-mode");
+
+        loadingRapActive = true;
+        loadingStageBox.classList.remove("hidden");
+        document.getElementById("rapComposerTitle").textContent = song.mcName;
+        document.getElementById("rapLyricBubble").textContent = song.rapLines[0];
+        document.getElementById("loadBarFill").style.width = "0%";
+
+        const eqBars = Array.from(document.querySelectorAll("#eqBars .eq-bar"));
+        const rapAvatarSvg = document.getElementById("rapAvatarSvg");
+        const loadBarFill = document.getElementById("loadBarFill");
+        const lyricBubble = document.getElementById("rapLyricBubble");
+        const rapStart = performance.now();
+        let beatStep = 0;
+
+        bgm.playRapBeatStep(beatStep++);
+        loadingRapInterval = setInterval(() => {
+          if (!loadingRapActive) return;
+          bgm.playRapBeatStep(beatStep++);
+          const elapsed = performance.now() - rapStart;
+          if (elapsed > LOADING_RAP_MS * 0.48 && song.rapLines[1]) {
+            lyricBubble.textContent = song.rapLines[1];
+          }
+        }, 260);
+
+        const animLoading = () => {
+          if (!loadingRapActive) return;
+          const elapsed = performance.now() - rapStart;
+          const pct = Math.min(100, (elapsed / LOADING_RAP_MS) * 100);
+          loadBarFill.style.width = `${pct}%`;
+
+          const wave = Math.abs(Math.sin(elapsed * 0.022));
+          const mouthOpen = 2 + wave * 10.5;
+          const bounceY = -Math.abs(Math.sin(elapsed * 0.011)) * 5;
+          rapAvatarSvg.innerHTML = buildRapAvatarSvg(song.portrait, mouthOpen, bounceY);
+
+          eqBars.forEach((bar, idx) => {
+            const h = 6 + Math.abs(Math.sin(elapsed * 0.018 + idx * 0.85)) * 18;
+            bar.style.height = `${h.toFixed(0)}px`;
+          });
+
+          if (elapsed >= LOADING_RAP_MS) {
+            loadingRapActive = false;
+            if (loadingRapInterval) {
+              clearInterval(loadingRapInterval);
+              loadingRapInterval = null;
+            }
+            loadingStageBox.classList.add("hidden");
+            beginCountdownAfterLoading(chart);
+            return;
+          }
+          loadingRapRafId = requestAnimationFrame(animLoading);
+        };
+        loadingRapRafId = requestAnimationFrame(animLoading);
+      } catch (err) {
+        showErr(err.message || String(err));
+      }
+    }
+
+    function calcRank() {
+      const total = state.perfect + state.good + state.miss;
+      if (total === 0) return { rank: "C", color: "#94a3b8" };
+      const acc = (state.perfect + state.good * 0.5) / total;
+      if (acc >= 0.92 && state.miss === 0) return { rank: "S", color: "#fde047" };
+      if (acc >= 0.80) return { rank: "A", color: "#38bdf8" };
+      if (acc >= 0.60) return { rank: "B", color: "#4ade80" };
+      return { rank: "C", color: "#fb7185" };
+    }
+
+    function finishGame(isClear) {
+      if (!state.running) return;
+      state.running = false;
+      state.paused = false;
+      state.inGenreSequence = false;
+      state.randomGenreActive = false;
+      comboTxt.textContent = "COMBO";
+      comboTxt.style.color = "#38bdf8";
+      syncCornerComposerEmotion();
+      pauseOverlay.classList.add("hidden");
+      bgm.stop();
+      if (gameRafId) {
+        cancelAnimationFrame(gameRafId);
+        gameRafId = null;
+      }
+      if (genreStageRafId) {
+        cancelAnimationFrame(genreStageRafId);
+        genreStageRafId = null;
+      }
+
+      const song = SONGS[selectedSongIndex];
+      const prevBest = getBestScore(song.id, selectedDiffKey);
+      const totalJudged = state.perfect + state.good + state.miss;
+      const isFullCombo = isClear && state.miss === 0 && totalJudged > 0;
+      const isNewRecord = isClear && state.score > prevBest && state.score > 0;
+
+      if (isNewRecord) {
+        setBestScore(song.id, selectedDiffKey, state.score);
+      }
+      const bestNow = getBestScore(song.id, selectedDiffKey);
+
+      const diffLabel = selectedDiffKey === "HARD"
+        ? `HARD ${hardTempoMultiplier.toFixed(2)}x`
+        : selectedDiffKey;
+
+      const rankBox = document.getElementById("rankBox");
+      const ticketBadge = document.getElementById("ticketRewardBadge");
+      ticketBadge.style.display = "none";
+
+      if (isClear) {
+        const r = calcRank();
+        rankBox.textContent = `RANK ${r.rank}`;
+        rankBox.style.color = r.color;
+        rankBox.style.display = "block";
+        endOverlay.classList.add("clear-mode");
+
+        // RANK S 달성 시 뽑기 권 지급: MISS 없음이면 2개, 아니면 1개
+        let earnedTickets = 0;
+        if (r.rank === "S") {
+          earnedTickets = state.miss === 0 ? 2 : 1;
+          addTickets(earnedTickets);
+          ticketBadge.textContent = state.miss === 0
+            ? "🎟️ 노미스 RANK S 달성! 뽑기 권 +2 지급!"
+            : "🎟️ RANK S 달성! 뽑기 권 +1 지급!";
+          ticketBadge.style.display = "inline-block";
+        }
+
+        document.getElementById("endTitle").textContent = "STAGE CLEAR!";
+        document.getElementById("endTitle").style.color = "#38bdf8";
+        document.getElementById("endDesc").textContent = earnedTickets > 0
+          ? `${song.title} [${diffLabel}] — RANK S 달성으로 뽑기 권 ${earnedTickets}장 획득!`
+          : (isFullCombo
+              ? `${song.title} [${diffLabel}] — 완벽한 FULL COMBO 완주!`
+              : `${song.title} [${diffLabel}] 스테이지를 완주했습니다!`);
+
+        bgm.playClearFanfare(isFullCombo || r.rank === "S");
+
+        celebrationActive = true;
+        spawnBurst(110, 260, 26, ["#38bdf8", "#fde047", "#f472b6", "#34d399"], 1.3);
+        spawnBurst(330, 260, 26, ["#a78bfa", "#fde047", "#fb7185", "#38bdf8"], 1.3);
+        spawnBurst(220, 190, 34, ["#fde047", "#ffffff", "#38bdf8", "#f59e0b"], 1.5);
+        celebrationRafId = requestAnimationFrame(celebrationLoop);
+      } else {
+        rankBox.style.display = "none";
+        document.getElementById("endTitle").textContent = "GAME OVER";
+        document.getElementById("endTitle").style.color = "#fb7185";
+        document.getElementById("endDesc").textContent = "HP가 0이 되어 스테이지가 중단되었습니다. 다시 도전해 보세요!";
+      }
+
+      document.getElementById("fcBadge").style.display = isFullCombo ? "inline-block" : "none";
+      document.getElementById("recBadge").style.display = isNewRecord ? "inline-block" : "none";
+
+      document.getElementById("resScore").textContent = state.score.toLocaleString();
+      document.getElementById("resBest").textContent = bestNow.toLocaleString();
+      document.getElementById("resCombo").textContent = state.maxCombo;
+      document.getElementById("resPGM").textContent = `${state.perfect} / ${state.good} / ${state.miss}`;
+
+      syncTicketUI();
+      endOverlay.classList.remove("hidden");
+    }
+
+    function celebrationLoop() {
+      if (!celebrationActive || state.running) return;
+      if (Math.random() < 0.22) {
+        spawnBurst(
+          60 + Math.random() * (WIDTH - 120),
+          140 + Math.random() * 240,
+          14,
+          ["#fde047", "#38bdf8", "#f472b6", "#34d399", "#a78bfa"],
+          1.1
+        );
+      }
+      draw(state.totalDuration);
+      if (particles.length > 0 || celebrationActive) {
+        celebrationRafId = requestAnimationFrame(celebrationLoop);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Escape") {
+        if (state.running && !state.inGenreSequence && !genreTestActive && !returningCountdownActive) {
+          e.preventDefault();
+          if (state.paused) resumeGame();
+          else pauseGame();
+        }
+        return;
+      }
+
+      if (e.repeat) return;
+      const laneIdx = LANES.findIndex((l) => l.key === e.code);
+      if (laneIdx === -1) return;
+
+      if (state.paused || loadingRapActive || genreTestActive || returningCountdownActive) return;
+
+      state.keyDown[laneIdx] = true;
+      state.laneFlash[laneIdx] = 1;
+
+      if (countingDown) {
+        draw(0);
+      }
+
+      if (!state.running) return;
+
+      if (state.randomGenreActive) {
+        state.genrePulseWave = 1;
+        const elapsedGenreMs = getRandomGenreElapsedMs();
+        let bestTarget = null;
+        let bestDiff = Infinity;
+
+        for (const target of state.randomGenreTargets) {
+          if (target.hit || target.missed) continue;
+          const diff = Math.abs(target.hitElapsedMs - elapsedGenreMs);
+          if (diff <= GENRE_HIT_GOOD_MS && diff < bestDiff) {
+            bestDiff = diff;
+            bestTarget = target;
+          }
+        }
+
+        if (bestTarget) {
+          bestTarget.hit = true;
+          const isPerf = bestDiff <= GENRE_HIT_PERFECT_MS;
+          bgm.playRandomGenreHit(state.randomGenreType?.id, isPerf);
+          applyJudgment(isPerf ? "PERFECT" : "GOOD", laneIdx);
+        } else {
+          bgm.playRandomGenreHit(state.randomGenreType?.id, false);
+          showJudge("EARLY / LATE", "#94a3b8");
+        }
+        return;
+      }
+
+      const nowMs = getSongTimerMs();
+      let bestNote = null;
+      let bestDiff = Infinity;
+
+      for (const n of state.notes) {
+        if (n.lane !== laneIdx || n.hit || n.missed) continue;
+        const diff = Math.abs(n.time - nowMs);
+        if (diff <= HIT_GOOD_MS && diff < bestDiff) {
+          bestDiff = diff;
+          bestNote = n;
+        }
+      }
+
+      if (bestNote) {
+        bestNote.hit = true;
+        const judgeType = bestDiff <= HIT_PERFECT_MS ? "PERFECT" : "GOOD";
+        applyJudgment(judgeType, laneIdx);
+
+        if (bestNote.duration > 0) {
+          bestNote.holding = true;
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const laneIdx = LANES.findIndex((l) => l.key === e.code);
+      if (laneIdx === -1) return;
+      state.keyDown[laneIdx] = false;
+
+      if (countingDown) {
+        draw(0);
+      }
+
+      if (!state.running || state.paused || state.inGenreSequence || genreTestActive || returningCountdownActive || state.randomGenreActive) {
+        return;
+      }
+      const nowMs = getSongTimerMs();
+
+      for (const n of state.notes) {
+        if (n.lane === laneIdx && n.holding && !n.judgedEnd) {
+          const endTime = n.time + n.duration;
+          if (nowMs < endTime - 130) {
+            n.holding = false;
+            n.holdBroken = true;
+            n.judgedEnd = true;
+            applyJudgment("MISS", laneIdx);
+          } else {
+            n.holding = false;
+            n.judgedEnd = true;
+          }
+        }
+      }
+    });
+
+    function updateNotes(nowMs) {
+      if (state.inGenreSequence || state.randomGenreActive) return;
+
+      for (const n of state.notes) {
+        if (!n.hit && !n.missed && nowMs - n.time > HIT_GOOD_MS) {
+          n.missed = true;
+          if (n.duration > 0) n.judgedEnd = true;
+          applyJudgment("MISS", n.lane);
+          if (state.inGenreSequence) return;
+        }
+
+        if (n.holding && !n.judgedEnd && nowMs >= n.time + n.duration) {
+          n.holding = false;
+          n.judgedEnd = true;
+          state.score += 150;
+          updateHUD(nowMs);
+        }
+      }
+
+      for (let i = 0; i < 4; i++) {
+        if (!state.keyDown[i]) {
+          state.laneFlash[i] = Math.max(0, state.laneFlash[i] - 0.12);
+        }
+      }
+      syncCornerComposerEmotion();
+    }
+
+    function drawRandomGenreStage(elapsedGenreMs) {
+      const gId = state.randomGenreType?.id || "NEON_PULSE";
+      const gName = state.randomGenreType?.name || "네온 펄스 링";
+      const remainSec = Math.max(0, (state.randomGenreDurationMs - elapsedGenreMs) / 1000).toFixed(1);
+      const cx = WIDTH / 2;
+      const cy = 430;
+
+      const grad = ctx.createRadialGradient(cx, cy, 15, cx, cy, 350);
+      if (gId === "ORBIT_STRIKE") {
+        grad.addColorStop(0, "rgba(56, 189, 248, 0.25)");
+        grad.addColorStop(1, "rgba(8, 14, 26, 0.96)");
+      } else if (gId === "WAVE_SURFER") {
+        grad.addColorStop(0, "rgba(52, 211, 153, 0.24)");
+        grad.addColorStop(1, "rgba(7, 20, 22, 0.96)");
+      } else {
+        grad.addColorStop(0, "rgba(192, 132, 252, 0.25)");
+        grad.addColorStop(1, "rgba(7, 11, 20, 0.96)");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      if (gId === "ORBIT_STRIKE") {
+        const orbitR = 115;
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, orbitR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const strikeAngle = -Math.PI / 2;
+        const sx = cx + Math.cos(strikeAngle) * orbitR;
+        const sy = cy + Math.sin(strikeAngle) * orbitR;
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 22 + state.genrePulseWave * 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (const target of state.randomGenreTargets) {
+          if (target.hit || target.missed) continue;
+          const remMs = target.hitElapsedMs - elapsedGenreMs;
+          if (remMs < -GENRE_HIT_GOOD_MS || remMs > GENRE_APPROACH_MS) continue;
+          const progress = 1 - Math.max(0, Math.min(1, remMs / GENRE_APPROACH_MS));
+          const ang = strikeAngle - (1 - progress) * (Math.PI * 1.15);
+          const nx = cx + Math.cos(ang) * orbitR;
+          const ny = cy + Math.sin(ang) * orbitR;
+
+          ctx.fillStyle = LANES[target.lane].color;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      } else if (gId === "WAVE_SURFER") {
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.45)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let px = 30; px <= WIDTH - 30; px += 6) {
+          const wy = cy + Math.sin((px - cx) * 0.03 + elapsedGenreMs * 0.005) * 44;
+          if (px === 30) ctx.moveTo(px, wy);
+          else ctx.lineTo(px, wy);
+        }
+        ctx.stroke();
+
+        const judgeWaveY = cy + Math.sin(elapsedGenreMs * 0.005) * 44;
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, judgeWaveY, 24 + state.genrePulseWave * 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (const target of state.randomGenreTargets) {
+          if (target.hit || target.missed) continue;
+          const remMs = target.hitElapsedMs - elapsedGenreMs;
+          if (remMs < -GENRE_HIT_GOOD_MS || remMs > GENRE_APPROACH_MS) continue;
+          const ratio = Math.max(-0.2, Math.min(1, remMs / GENRE_APPROACH_MS));
+          const nx = cx - ratio * 175;
+          const ny = cy + Math.sin((nx - cx) * 0.03 + elapsedGenreMs * 0.005) * 44;
+
+          ctx.fillStyle = LANES[target.lane].color;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      } else {
+        const targetRadius = 56;
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, targetRadius + state.genrePulseWave * 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (const target of state.randomGenreTargets) {
+          if (target.hit || target.missed) continue;
+          const remMs = target.hitElapsedMs - elapsedGenreMs;
+          if (remMs < -GENRE_HIT_GOOD_MS || remMs > GENRE_APPROACH_MS) continue;
+          const progress = Math.max(0, remMs / GENRE_APPROACH_MS);
+          const ringR = targetRadius + progress * 145;
+
+          ctx.strokeStyle = LANES[target.lane].color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "900 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${gName} · ${remainSec}s 남음 (곡 타이머 정지)`, cx, cy + 165);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 13px sans-serif";
+      ctx.fillText("타겟이 노란 타격선에 닿을 때 Z · X · N · M을 누르세요!", cx, 645);
+    }
+
+    function draw(nowMs) {
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+      if (state.randomGenreActive) {
+        drawRandomGenreStage(getRandomGenreElapsedMs());
+        updateAndDrawParticles();
+        return;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const x = i * LANE_W;
+        ctx.fillStyle = i % 2 === 0 ? "#141923" : "#171d29";
+        ctx.fillRect(x, 0, LANE_W, HEIGHT);
+
+        if (state.keyDown[i] || state.laneFlash[i] > 0) {
+          const alpha = state.keyDown[i] ? 0.22 : state.laneFlash[i] * 0.16;
+          ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+          ctx.fillRect(x, 0, LANE_W, JUDGE_Y);
+        }
+
+        ctx.strokeStyle = "#252f42";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, HEIGHT);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, JUDGE_Y);
+      ctx.lineTo(WIDTH, JUDGE_Y);
+      ctx.stroke();
+
+      for (const n of state.notes) {
+        if (n.missed || n.holdBroken) continue;
+        if (n.duration === 0 && n.hit) continue;
+        if (n.duration > 0 && n.judgedEnd && !n.holding) continue;
+
+        const lane = LANES[n.lane];
+        const x = n.lane * LANE_W + 10;
+        const w = LANE_W - 20;
+        const headY = JUDGE_Y - (n.time - nowMs) * state.noteSpeed;
+
+        if (n.duration > 0) {
+          const tailY = JUDGE_Y - (n.time + n.duration - nowMs) * state.noteSpeed;
+          const clampedHeadY = Math.min(headY, JUDGE_Y);
+          const bodyTop = Math.min(clampedHeadY, tailY);
+          const bodyHeight = Math.max(0, Math.abs(clampedHeadY - tailY));
+
+          if (bodyTop < HEIGHT && bodyTop + bodyHeight > 0) {
+            ctx.fillStyle = n.holding ? "#fde047" : lane.color;
+            ctx.globalAlpha = n.holding ? 0.78 : 0.45;
+            ctx.fillRect(x + 8, bodyTop, w - 16, bodyHeight);
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        if (!n.hit && headY > -30 && headY < HEIGHT + 30) {
+          ctx.fillStyle = lane.color;
+          ctx.fillRect(x, headY - 11, w, 22);
+
+          ctx.fillStyle = "rgba(255,255,255,0.35)";
+          ctx.fillRect(x + 4, headY - 8, w - 8, 5);
+        }
+      }
+
+      const padTop = JUDGE_Y + 18;
+      for (let i = 0; i < 4; i++) {
+        const lane = LANES[i];
+        const x = i * LANE_W + 12;
+        const w = LANE_W - 24;
+        const pressed = state.keyDown[i];
+
+        ctx.fillStyle = pressed ? lane.color : "#1e2636";
+        ctx.fillRect(x, padTop, w, 78);
+        ctx.strokeStyle = lane.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, padTop, w, 78);
+
+        ctx.fillStyle = pressed ? "#09101a" : "#f8fafc";
+        ctx.font = "800 24px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(lane.label, x + w / 2, padTop + 39);
+      }
+
+      updateAndDrawParticles();
+    }
+
+    function gameLoop() {
+      if (!state.running || state.paused || state.inGenreSequence) return;
+      const nowMs = getSongTimerMs();
+      updateNotes(nowMs);
+      if (!state.running || state.paused || state.inGenreSequence) return;
+      updateHUD(nowMs);
+      draw(nowMs);
+      if (state.running && !state.paused && !state.inGenreSequence) {
+        gameRafId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedDiffKey = btn.dataset.diff;
+        const chart = buildChartData(SONGS[selectedSongIndex], DIFFICULTIES[selectedDiffKey]);
+        state.totalDuration = chart.totalDuration;
+        renderSelectUI();
+        updateHUD(0);
+      });
+    });
+
+    document.querySelectorAll(".speed-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        hardTempoMultiplier = Number(pill.dataset.mult);
+        const chart = buildChartData(SONGS[selectedSongIndex], DIFFICULTIES[selectedDiffKey]);
+        state.totalDuration = chart.totalDuration;
+        renderSelectUI();
+        updateHUD(0);
+      });
+    });
+
+    buildRouletteStrip(LOW_TIER_ITEMS[0]);
+    renderSelectUI();
+    updateHUD(0);
+    syncCornerComposerEmotion();
+    draw(0);
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("retryBtn").addEventListener("click", startGame);
+    document.getElementById("selectBtn").addEventListener("click", openSongSelect);
+    document.getElementById("openRouletteBtn").addEventListener("click", openRouletteScreen);
+    document.getElementById("endGoRouletteBtn").addEventListener("click", openRouletteScreen);
+    document.getElementById("spinRouletteBtn").addEventListener("click", spinHorizontalRoulette);
+    document.getElementById("backFromRouletteBtn").addEventListener("click", openSongSelect);
+
+    document.getElementById("pauseHudBtn").addEventListener("click", pauseGame);
+    document.getElementById("resumeBtn").addEventListener("click", resumeGame);
+    document.getElementById("pauseRetryBtn").addEventListener("click", startGame);
+    document.getElementById("pauseSelectBtn").addEventListener("click", openSongSelect);
+  </script>
+</body>
+</html>
